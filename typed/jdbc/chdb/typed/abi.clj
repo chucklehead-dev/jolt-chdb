@@ -6,7 +6,7 @@
 (t/defalias ContractId (t/U ':driver ':durable-v1))
 (t/defalias TypeId ':query-analysis-v1)
 (t/defalias FunctionId
-  (t/U ':version ':set-signal-handlers-enabled ':connect ':close-conn
+  (t/U ':version ':set-signal-handlers-enabled ':connect ':close-conn ':shutdown
        ':query-with-params-n ':destroy-query-result ':result-buffer
        ':result-length ':result-elapsed ':result-rows-read ':result-bytes-read
        ':result-storage-rows-read ':result-storage-bytes-read

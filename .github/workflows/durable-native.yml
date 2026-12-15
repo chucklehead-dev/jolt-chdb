@@ -83,7 +83,7 @@ jobs:
         run: bash scripts/qualify-durable-native.sh "$RUNNER_TEMP/chdb-durable"
 
   macos-arm64:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       JOLT_CACHE_DIR: ${{ github.workspace }}/.jolt-cache-v0.8.6-aspects-57e591d4
