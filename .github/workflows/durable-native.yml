@@ -70,7 +70,7 @@ jobs:
           test "$(uname -s)" = Darwin
           test "$(uname -m)" = x86_64
       - name: Install GNU timeout for native child-process qualification
-        run: brew install coreutils
+        run: command -v gtimeout || brew install coreutils
       - name: Install the pinned Jolt aspect compiler
         id: pinned-jolt
         uses: ./.github/actions/install-jolt-aspects
@@ -97,7 +97,7 @@ jobs:
           test "$(uname -s)" = Darwin
           test "$(uname -m)" = arm64
       - name: Install GNU timeout for native child-process qualification
-        run: brew install coreutils
+        run: command -v gtimeout || brew install coreutils
       - name: Install the pinned Jolt aspect compiler
         id: pinned-jolt
         uses: ./.github/actions/install-jolt-aspects

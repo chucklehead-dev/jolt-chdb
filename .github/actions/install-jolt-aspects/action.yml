@@ -44,7 +44,11 @@ runs:
         set -euo pipefail
         # The Jolt launcher discovers this Homebrew prefix when linking on
         # Darwin.
-        brew install lz4
+        # An implicit upgrade on Intel can rebuild CMake from source and
+        # exhaust the native test budget before Chez even starts building.
+        if ! prefix=$(brew --prefix lz4) || [[ ! -f "$prefix/include/lz4.h" || ! -f "$prefix/lib/liblz4.dylib" ]]; then
+          brew install lz4
+        fi
 
     - name: Cache Chez Scheme 10.4.1
       if: steps.cache-jolt.outputs.cache-hit != 'true'
