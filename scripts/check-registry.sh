@@ -13,7 +13,7 @@ esac
 for provider in fork upstream; do
   alias=-A:test
   main=jdbc.chdb-fork-runner
-  db=casselc_db.git/cb06349c7ffe55e423021e402d4f182f4a27bcf7
+  db=casselc_db.git/3f724e7e1119161a44a70a47f0d9a0f3f365f704
   time=80e5fc22d9ddd8ee2f2f525580fbc643d0ecba4c
   if [[ $provider == upstream ]]; then
     alias=-A:upstream-db:test

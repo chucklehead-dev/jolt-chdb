@@ -81,7 +81,6 @@
   (println :ordinary-jdbc :passed))
 
 (defn batch-reuse! [provider]
-  ;; Characterize a fork defect explicitly. Never rely on replay for application logic.
   (with-open [c (jdbc/connection uri)]
     (jdbc/execute! c "create temporary table reuse_probe (n Int64) engine=Memory")
     (with-open [s (.prepareStatement (proto/connection c) "insert into reuse_probe values (?)")]
@@ -90,7 +89,7 @@
         (.addBatch s)
         (.executeBatch s)))
     (let [rows (mapv :n (jdbc/fetch c "select n from reuse_probe order by n"))]
-      (check! :reuse (if (= :fork provider) [1 1 2] [1 2]) rows)
+      (check! :reuse [1 2] rows)
       (println :batch-reuse provider rows))))
 
 (defn mutation-controls! []

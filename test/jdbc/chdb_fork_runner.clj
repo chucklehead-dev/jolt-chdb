@@ -4,10 +4,10 @@
             [jdbc.chdb-registry-swarm :as swarm]
             [jdbc.chdb-conformance :as suite]))
 
-(defn -main [& [mode]]
+(defn -main [& _]
   (suite/ordinary! chdb/typed-param)
-  (suite/batch-reuse! (if (= mode "fixed") :fixed-fork :fork))
+  (suite/batch-reuse! :fork)
   (suite/mutation-controls!)
   (swarm/exercise!)
-  (when (= mode "fixed") (swarm/batch-properties!))
+  (swarm/batch-properties!)
   (println :registry-suite :fork :passed))
