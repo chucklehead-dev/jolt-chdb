@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/runtime-compat.yml
       - scripts/install-runtime-compat.sh
+      - scripts/check-registry.sh
+      - experimental/**
       - deps.edn
       - resources/**
       - src/**
@@ -17,7 +19,7 @@ jobs:
   compatibility:
     name: Stock Jolt 0.8.34 / chDB ${{ matrix.chdb }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +66,11 @@ jobs:
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 600s "$JOLT_BIN" \
             -Srepro -M:test 2>&1 | tee "$RUNNER_TEMP/aggregate.log"
+      - name: Compare fork and unmodified upstream registry in isolated processes
+        if: matrix.chdb == '26.7.3'
+        env:
+          CHDB_SWARM_LANE: ${{ github.event_name == 'schedule' && 'nightly' || 'pr' }}
+        run: bash scripts/check-registry.sh "$RUNNER_TEMP/registry"
       - name: Preserve test logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,3 +79,4 @@ jobs:
           path: |
             ${{ runner.temp }}/properties.log
             ${{ runner.temp }}/aggregate.log
+            ${{ runner.temp }}/registry/

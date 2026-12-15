@@ -79,3 +79,40 @@
       (rejects! :closed #(scalar c 1))
       (rejects! :stale-statement #(.executeQuery s))))
   (println :ordinary-jdbc :passed))
+
+(defn batch-reuse! [provider]
+  ;; Characterize a fork defect explicitly. Never rely on replay for application logic.
+  (with-open [c (jdbc/connection uri)]
+    (jdbc/execute! c "create temporary table reuse_probe (n Int64) engine=Memory")
+    (with-open [s (.prepareStatement (proto/connection c) "insert into reuse_probe values (?)")]
+      (doseq [n [1 2]]
+        (.setObject s 1 n)
+        (.addBatch s)
+        (.executeBatch s)))
+    (let [rows (mapv :n (jdbc/fetch c "select n from reuse_probe order by n"))]
+      (check! :reuse (if (= :fork provider) [1 1 2] [1 2]) rows)
+      (println :batch-reuse provider rows))))
+
+(defn mutation-controls! []
+  ;; Force the same comparisons used in the suite to reject bad observations.
+  (let [missed (fn [id f]
+                 (let [e (failure f)]
+                   (check! :mutation-detected (str id) (:hegel/origin (ex-data e)))))]
+    (missed :stale #(rejects! :stale (constantly 1)))
+    (with-open [c (jdbc/connection uri)]
+      (jdbc/execute! c "create temporary table mutation_rows (n Int64) engine=Memory")
+      (let [observe #(mapv :n (jdbc/fetch c "select n from mutation_rows order by n"))
+            insert #(jdbc/execute! c "insert into mutation_rows values (1)")]
+        (missed :lost #(check! :lost [1] (observe)))
+        (insert)
+        (insert)
+        (missed :duplicate #(check! :duplicate [1] (observe))))
+      (let [real-destroy native/chdb-destroy-query-result
+            releases (atom 0)]
+        (with-redefs [native/chdb-destroy-query-result
+                      (fn [r] (swap! releases inc) (real-destroy r))]
+          (check! :parameter 3 (scalar c 3))
+          (missed :leaked-bind #(check! :leaked-bind 4 (scalar c 3)))
+          (check! :release 2 @releases)
+          ;; Mutate the receipt without actually leaking a live native buffer.
+          (missed :missing-cleanup #(check! :missing-cleanup 2 (dec @releases))))))))

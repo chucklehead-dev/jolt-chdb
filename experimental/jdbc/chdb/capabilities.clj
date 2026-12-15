@@ -2,6 +2,7 @@
   (:require [db.jdbc]
             [db.jdbc-shim :as shim]
             [db.datasource :as pool]
+            [hegel.stateful :as hs]
             [jdbc.chdb.registry :as registry]
             [jdbc.chdb-conformance :as t]
             [jdbc.core :as jdbc]
@@ -70,3 +71,26 @@
       (doseq [v [1 "bad" 3]] (.setObject s 1 v) (.addBatch s))
       (t/rejects! :batch-failure #(.executeBatch s)))
     (t/check! :partial-batch [{:n 1}] (jdbc/fetch c "select n from batch_probe"))))
+
+(defn leases! []
+  (let [ds (pool/pooled-datasource t/uri {:max-size 1})
+        live (atom (pool/acquire ds 1000))]
+    (try
+      (hs/run!
+       {:initial-state {:old nil}
+        :rules [(hs/rule :reborrow
+                         (fn [_]
+                           (let [old @live]
+                             (.close old)
+                             (reset! live (pool/acquire ds 1000))
+                             {:old old})))
+                (hs/rule :return-again
+                         (fn [{:keys [old] :as s}] (when old (.close old)) s))
+                (hs/rule :use identity)]
+        :invariants [(hs/invariant
+                      :exclusive
+                      (fn [{:keys [old]}]
+                        (and (= 1 (:in-use (pool/stats ds)))
+                             (= 3 (t/scalar @live 3))
+                             (or (nil? old) (some? (t/failure #(t/scalar old 4)))))))]})
+      (finally (.close @live) (pool/close-datasource ds)))))
