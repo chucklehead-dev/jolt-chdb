@@ -224,11 +224,11 @@
     (owned/with-query-buffer statement
       (fn [buffer]
         (with-redefs [owned/text (fn [_] (throw (ex-info "unexpected text conversion" {})))
-                      chdb/prepare-query (fn [& _] (throw (ex-info "unexpected text preparation" {})))
+                      engine/prepare-query (fn [& _] (throw (ex-info "unexpected text preparation" {})))
                       native/with-live-handle (fn [_ f] (f :connection))
                       native/chdb-query-with-params-n
                       (fn [& args] (swap! calls conj args) :result)
-                      chdb/consume-json-result (fn [result] {:fixture result})]
+                      engine/consume-json-result (fn [result] {:fixture result})]
           (is (= {:fixture :result}
                  (engine/execute-owned-any-with-query-buffer :handle statement buffer))))
         (is (= 1 (count @calls)))
@@ -271,7 +271,7 @@
                       native/with-query-buffer (fn [& _] (throw (ex-info "unexpected text buffer" {})))
                       native/classify-query-buffer!
                       (fn [_ buffer _] (reset! classified buffer) analysis)
-                      engine/execute-owned-any-with-query-buffer
+                      chdb/execute-owned-any-with-query-buffer
                       (fn [_ value buffer]
                         (is (identical? statement value))
                         (reset! executed buffer) :executed)
@@ -310,7 +310,7 @@
             ;; Conversion/preparation traps make this a non-vacuous byte-only
             ;; native execution witness, still not a wired Durable writer.
             (with-redefs [owned/text (fn [_] (throw (ex-info "unexpected text conversion" {})))
-                          chdb/prepare-query (fn [& _] (throw (ex-info "unexpected text preparation" {})))]
+                          engine/prepare-query (fn [& _] (throw (ex-info "unexpected text preparation" {})))]
               (engine/execute-owned-any-with-query-buffer handle statement buffer)))))
       (let [result (chdb/execute-any handle "SELECT n, s FROM owned_statement_sample" [])]
         (assert (= [[1 "ready?"]] (:rows result))))

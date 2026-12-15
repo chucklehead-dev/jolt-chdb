@@ -4,7 +4,7 @@
   `start!` deliberately does not open or recover an object. It accepts an
   already-acquired fencing token and an already-recovered engine handle, then
   owns the public query/execute/flush/close queue for that live writer."
-  (:require [jdbc.chdb :as chdb]
+  (:require [jdbc.chdb.engine :as chdb]
             [jdbc.chdb.durable.backend :as backend]
             [jdbc.chdb.durable.control :as control]
             [jdbc.chdb.durable.observation :as observation]

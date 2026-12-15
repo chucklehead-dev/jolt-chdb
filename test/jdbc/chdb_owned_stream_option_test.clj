@@ -1,5 +1,5 @@
 (ns jdbc.chdb-owned-stream-option-test
-  (:require [clojure.test :refer [deftest is]] [jdbc.chdb :as chdb]
+  (:require [clojure.test :refer [deftest is]] [jdbc.chdb :as chdb] [jdbc.chdb.engine :as engine]
             [jdbc.chdb.native :as native] [jdbc.chdb.owned-statement :as owned]
             [jdbc.chdb.durable :as durable] [jdbc.chdb.durable.backend :as backend]
             [jdbc.chdb.durable.control :as control] [jolt.ffi :as ffi]))
@@ -44,10 +44,10 @@
 
 (deftest selector-streams-only-the-bounded-closed-header
   (let [calls (atom [])]
-    (with-redefs [chdb/execute-owned-compact-json-stream-with-query-buffer
+    (with-redefs [engine/execute-owned-compact-json-stream-with-query-buffer
                   (fn [_ statement buffer actual-header]
                     (swap! calls conj [:stream actual-header]) :stream)
-                  chdb/execute-owned-any-with-query-buffer
+                  engine/execute-owned-any-with-query-buffer
                   (fn [_ statement buffer] (swap! calls conj :ordinary) :ordinary)]
       (with-sql (str header "[1]\n")
         #(is (= :stream (chdb/execute-owned-stream-or-query-with-query-buffer :handle %1 %2))))
