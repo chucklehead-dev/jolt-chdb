@@ -19,8 +19,14 @@ if [[ -n ${DB_PROTOTYPE:-} ]]; then
 fi
 sha256sum "$0" bench/jdbc/chdb_{registry,vendor}_bench.clj "$bin" "${JOLT_CHDB_LIB:?}" >"$out/manifest"
 for round in {1..7}; do
-  order=(base fork "$candidate")
-  if (( round % 2 == 0 )); then order=("$candidate" fork base); fi
+  case $round in
+    1|7) order=(base fork "$candidate") ;;
+    2) order=("$candidate" fork base) ;;
+    3) order=(fork base "$candidate") ;;
+    4) order=("$candidate" base fork) ;;
+    5) order=(base "$candidate" fork) ;;
+    6) order=(fork "$candidate" base) ;;
+  esac
   for provider in "${order[@]}"; do
     args=(-A:test)
     case $provider in

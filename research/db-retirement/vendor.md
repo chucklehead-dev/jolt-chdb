@@ -1,16 +1,19 @@
-Round medians, p95 and throughput are summarized by their median over seven rounds. Changes are median paired percentages versus base. The final row shows process peak RSS in MiB and counts rounds with higher memory use.
+Median of seven round summaries. Each change is the median paired percentage versus the published driver. Slower counts rounds with higher median latency. Allocation estimates include the sampling harness. MiB/s uses payload bytes.
 
-| Workload | Provider | Median ms | p95 ms | ops/s | Median Δ % | p95 Δ % | ops/s Δ % | Slower rounds |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| parquet | base | 2.664 | 3.814 | 309.637 | +0.0 | +0.0 | +0.0 | 0 |
-| parquet | fork | 2.969 | 4.232 | 316.228 | +0.9 | -3.7 | +0.5 | 4 |
-| parquet | prototype | 2.636 | 3.557 | 259.350 | -1.8 | -7.2 | -28.0 | 2 |
-| arrow | base | 2.198 | 3.327 | 445.601 | +0.0 | +0.0 | +0.0 | 0 |
-| arrow | fork | 2.346 | 3.148 | 411.082 | +22.1 | +2.8 | -15.1 | 5 |
-| arrow | prototype | 1.201 | 1.916 | 770.199 | -15.3 | -19.4 | +16.9 | 0 |
-| insert-1000 | base | 1.406 | 2.133 | 747.376 | +0.0 | +0.0 | +0.0 | 0 |
-| insert-1000 | fork | 0.742 | 1.272 | 1218.729 | -32.5 | +26.8 | +2.3 | 2 |
-| insert-1000 | prototype | 0.675 | 0.883 | 1430.725 | -9.1 | +5.2 | +5.8 | 2 |
-| peak RSS MiB | base | 373.027 | — | — | +0.0 | — | — | 0 |
-| peak RSS MiB | fork | 372.871 | — | — | -0.1 | — | — | 2 |
-| peak RSS MiB | prototype | 431.230 | — | — | +15.6 | — | — | 7 |
+| Workload | Provider | Median ms | p95 ms | ops/s | Median Δ % | p95 Δ % | ops/s Δ % | Slower | Scheme B/op | MiB/s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| parquet | base | 3.108 | 4.949 | 314.693 | +0.0 | +0.0 | +0.0 | 0 | 117829 | 15.9 |
+| parquet | fork | 3.117 | 5.467 | 301.038 | -6.7 | +3.6 | +8.9 | 2 | 117829 | 15.2 |
+| parquet | prototype | 3.366 | 5.151 | 281.377 | +0.2 | -6.1 | -8.1 | 4 | 113829 | 14.2 |
+| arrow | base | 1.333 | 2.158 | 684.500 | +0.0 | +0.0 | +0.0 | 0 | 93086 | 26.4 |
+| arrow | fork | 2.411 | 3.256 | 410.794 | +56.0 | +27.0 | -28.9 | 5 | 93086 | 15.9 |
+| arrow | prototype | 1.460 | 2.234 | 647.106 | -1.8 | -1.0 | +0.4 | 3 | 89086 | 25.0 |
+| insert-1000 | base | 0.777 | 1.630 | 1080.509 | +0.0 | +0.0 | +0.0 | 0 | 13118 | 8.2 |
+| insert-1000 | fork | 1.707 | 2.381 | 579.170 | +103.0 | +5.6 | -37.7 | 4 | 13118 | 4.4 |
+| insert-1000 | prototype | 0.790 | 1.086 | 1220.128 | +2.0 | -0.2 | +2.4 | 4 | 13358 | 9.3 |
+
+| Provider | Median peak RSS MiB | Paired change % |
+| --- | ---: | ---: |
+| base | 372.1 | +0.0 |
+| fork | 372.6 | +0.1 |
+| prototype | 374.9 | +0.8 |

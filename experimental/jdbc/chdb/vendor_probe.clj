@@ -4,7 +4,7 @@
             [db.jdbc-shim :as shim]
             [jdbc.core :as jdbc]
             [jdbc.proto :as proto]
-            [jdbc.chdb.engine :as engine]
+            [jdbc.chdb.vendor :as vendor]
             [jdbc.chdb.registry :as registry]
             [jdbc.chdb.capabilities :as caps]
             [jdbc.chdb-conformance :as t]
@@ -12,18 +12,6 @@
             [jdbc.chdb.durable.control :as control]
             [jdbc.chdb.durable.backend :as backend]
             [jdbc.chdb-durable-writer-test-support :as support]))
-
-(defn- export! [h {:keys [sql format max-rows max-bytes] :as request}]
-  (when-not (and (= #{:sql :format :max-rows :max-bytes} (set (keys request)))
-                 (string? sql)
-                 (contains? (:formats engine/query-bytes-capability) format)
-                 (integer? max-rows) (<= 1 max-rows engine/max-encoded-result-rows)
-                 (integer? max-bytes) (<= 1 max-bytes engine/max-encoded-result-bytes))
-    (throw (ex-info "Invalid export" {:jdbc/sql-error true})))
-  (engine/execute-query-bytes-handle h sql [] request))
-
-(defn- insert! [h chunks]
-  (engine/stream-insert-handle! h "insert into vendor_rows" chunks "JSONEachRow"))
 
 (def request {:sql "select 42 n" :format :parquet :max-rows 2 :max-bytes 65536})
 
@@ -67,22 +55,8 @@
           (t/check! :no-publication head (control/read-head! store)))))
     (t/check! :closed 1 @closes)))
 
-(defn install! []
-  (shim/register-driver! :chdb
-                         (assoc registry/registration
-                                :operations {:bytes export! :insert insert!
-                                             :hold (fn [_ callback] (callback))})))
-
-(defn query-bytes [c sql options]
-  (dispatch c :bytes (assoc options :sql sql)))
-
-(defn insert-rows! [c sql chunks]
-  (when-not (= sql "insert into vendor_rows")
-    (throw (ex-info "Only the fixture table is supported" {})))
-  (dispatch c :insert chunks))
-
 (defn -main [& _]
-  (install!)
+  (vendor/install!)
   (with-open [c (jdbc/connection t/uri)]
     (let [r (dispatch c :bytes request)]
       (t/check! :owned (:byte-count r) (alength (:bytes r)))
@@ -96,7 +70,10 @@
     (t/rejects! :cancel #(dispatch c :insert (lazy-seq (throw (ex-info "cancel" {})))))
     (t/check! :recover 7 (t/scalar c 7))
     (let [entered (promise) release (promise) started (promise)
-          pending (future (dispatch c :hold (fn [] (deliver entered true) (deref release 5000 false))))]
+          chunks (lazy-seq
+                   (deliver entered true)
+                   (when (deref release 5000 false) ["{\"n\":3}\n"]))
+          pending (future (dispatch c :insert chunks) true)]
       (try
         (t/check! :entered true (deref entered 2000 false))
         (let [closing (future (deliver started true) (.close c) :closed)]

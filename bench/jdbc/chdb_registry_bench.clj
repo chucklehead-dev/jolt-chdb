@@ -1,16 +1,24 @@
 (ns jdbc.chdb-registry-bench
   (:require [db.jdbc]
+            [jolt.host :as host]
+            [jdbc.chdb.native :as native]
             [jdbc.core :as jdbc]
             [jdbc.proto :as proto]
             [next.jdbc :as next]))
 
 (def uri "chdb::memory:")
 
+(defn allocated [] (+ (host/bytes-allocated) (host/gc-bytes)))
+
 (defn measure [id n f]
   (dotimes [_ 5] (f))
-  (let [samples (vec (repeatedly n (fn [] (let [start (System/nanoTime)]
+  (let [refs (:references (native/active-storage))
+        start-bytes (allocated)
+        samples (vec (repeatedly n (fn [] (let [start (System/nanoTime)]
                                             (f)
                                             (- (System/nanoTime) start)))))]
+    (println "ALLOC" id (quot (- (allocated) start-bytes) n))
+    (assert (= refs (:references (native/active-storage))))
     (println "SAMPLE" id (pr-str samples))))
 
 (defn reader []
