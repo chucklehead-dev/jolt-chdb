@@ -40,7 +40,7 @@
     (measure "early" 20 #(assert (= 0 (reduce (fn [_ row] (reduced (:n row))) nil
                                              (next/plan c ["select number n from numbers(10000)"])))))
     (jdbc/execute! c "create table samples (n Int64) engine=Memory")
-    ;; A fresh statement avoids replaying previously submitted groups on cb06349c.
+    ;; Include statement construction in this workload.
     (measure "batch" 20
              #(with-open [s (.prepareStatement (proto/connection c) "insert into samples values (?)")]
                 (dotimes [i 10] (.setObject s 1 i) (.addBatch s))

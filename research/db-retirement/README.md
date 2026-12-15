@@ -1,12 +1,15 @@
 # DB fork retirement
 
+See the [published DB qualification](published-fork.md) for the current fork pin,
+required batch gates and isolated measurements.
+
 See the [batch fix and upstream review](review.md) for follow-up tests,
 performance measurements and proposed operation contracts. The baseline
 below records the original experiment with the published pins.
 
 Baseline 2b340feb, stock Jolt 0.8.34 Linux amd64, libchdb 26.7.3,
 jolt-hegel 0.9.2 and libhegel 0.53.2. The original -Srepro -M:test passed
-before extraction. Production stays on casselc/db cb06349c and time 80e5fc22.
+before extraction. The original baseline used casselc/db cb06349c and time 80e5fc22.
 Compare unmodified jolt-lang/db d935baaf with its own time f5f94685.
 
 | Existing contract | Candidate | Promotion gate |
