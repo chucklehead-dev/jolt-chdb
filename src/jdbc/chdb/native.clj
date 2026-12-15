@@ -76,6 +76,7 @@
 (abi/defjoltfn chdb-set-signal-handlers-enabled :set-signal-handlers-enabled)
 (abi/defjoltfn chdb-connect :connect)
 (abi/defjoltfn chdb-close-conn :close-conn)
+(abi/defjoltfn ^:private chdb-shutdown :shutdown)
 (abi/defjoltfn chdb-query-with-params-n :query-with-params-n)
 (abi/defjoltfn chdb-destroy-query-result :destroy-query-result)
 (abi/defjoltfn chdb-result-buffer :result-buffer)
@@ -179,6 +180,13 @@
                :phase :exiting
                :anchor-owner nil)
         (chdb-close-conn anchor-owner)
+        ;; Admission checks the version and symbol before bootstrap. Keep
+        ;; the terminal claim on error, even when no public owners remain.
+        (let [status (chdb-shutdown)]
+          (when-not (zero? status)
+            (throw (ex-info "chDB process shutdown incomplete"
+                            {:type ::shutdown-incomplete :status status
+                             :references (:references @storage-state)}))))
         (swap! storage-state assoc :phase :exit-closed))))
   nil)
 

@@ -36,6 +36,8 @@
             :blocking? true :contracts [:driver :durable-v1]}
   :close-conn {:symbol "chdb_close_conn" :args [:pointer] :return :void
                :blocking? true :contracts [:driver :durable-v1]}
+  :shutdown {:symbol "chdb_shutdown" :args [] :return :int
+             :blocking? true :contracts [:driver]}
   :query-with-params-n
   {:symbol "chdb_query_with_params_n"
    :args [:pointer :pointer :size_t :pointer :size_t

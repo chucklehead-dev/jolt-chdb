@@ -1,6 +1,10 @@
 {:paths ["src" "resources"]
  :jolt/min-version "0.8.6"
- :deps {jolt-lang/db
+ :deps {;; Upstream time 0.0.15 supports the 0.8.6 floor and strict ns parsing.
+        io.github.jolt-lang/time
+        {:git/url "https://github.com/jolt-lang/time.git"
+         :git/sha "80e5fc22d9ddd8ee2f2f525580fbc643d0ecba4c"}
+        jolt-lang/db
         {:git/url "https://github.com/casselc/db.git"
          ;; The pure Durable observation boundary requires this read-only
          ;; JDBC context lookup. This pin also gates class callbacks to host
@@ -13,9 +17,11 @@
         {:git/url "https://github.com/seancorfield/honeysql.git"
          :git/sha "308d5a741825cb13ded6d4766041306a61181acb"}
         jolt-lang/jolt-crypto
-        {:git/url "https://github.com/casselc/jolt-crypto.git"
-         :git/sha "649c993780a0f269938c9c6afa3bae7e9709bb48"}}
- :aliases {:confirmed-request-test
+        {:git/url "https://github.com/jolt-lang/crypto.git"
+         :git/sha "3eee8b0578e7643070919e7c4ed65f817c91fb12"}}
+ :aliases {:upstream-json
+           {:override-deps {org.clojure/data.json {:mvn/version "2.5.2"}}}
+           :confirmed-request-test
            {:extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-confirmed-request-test"]}
            :owned-statement-budget-test
@@ -78,7 +84,7 @@
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-control-test"]}
            :durable-aspect-manifest-test
@@ -91,7 +97,7 @@
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-itf-test"]}
            :durable-engine-metadata-itf-test
@@ -107,7 +113,7 @@
            {:extra-deps
             {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-writer-test"]}
            :durable-writer-route-test
@@ -144,14 +150,14 @@
            {:extra-deps
             {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-wal-stream-test"]}
            :durable-compatibility-test
            {:extra-deps
             {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-compatibility-test"]}
            :durable-epoch-seconds-test
@@ -164,14 +170,14 @@
            {:extra-deps
             {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-dbspec-test"]}
            :durable-head-test
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-head-test"]}
            :durable-head-whitespace-test
@@ -184,14 +190,14 @@
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-backend-test"]}
            :durable-backend-jvm-test
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}
              io.github.babashka/ffi
              {:git/url "https://github.com/babashka/ffi.git"
               :git/sha "aacb153618bc39ca1e4c397b8f30fb81c76d0c4c"}}
@@ -216,7 +222,7 @@
            {:extra-deps
             {io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+              :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-s3-itf-test"]}
            :durable-s3-minio-test
@@ -290,7 +296,7 @@
            :test {:extra-deps
                   {io.github.chucklehead-dev/jolt-hegel
                    {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-                    :git/sha "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660"}}
+                    :git/sha "21f20a3b534aa1ab0d1eb39a481ced00fef2e948"}}
                   :extra-paths ["test" "bench"]
                   :main-opts ["-m" "jdbc.chdb-test"]}}
  :tasks {setup-native "jolt -M:setup-native"

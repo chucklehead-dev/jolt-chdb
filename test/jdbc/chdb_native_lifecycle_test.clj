@@ -91,6 +91,10 @@
      #'native/chdb-set-signal-handlers-enabled (:set-signals runtime)
      #'native/chdb-connect (:connect runtime)
      #'native/chdb-close-conn (:close runtime)
+     (private-var 'chdb-shutdown)
+     (fn []
+       (swap! (:events runtime) conj :shutdown)
+       (if (zero? @(:active runtime)) 0 1))
      #'ffi/read (:read runtime)
      #'ffi/null? (:null? runtime)}
     f))
@@ -250,6 +254,23 @@
 
   (canonical-path-checks!)
 
+  (let [runtime (fake-native [])]
+    (with-fake-native
+      runtime
+      (fn []
+        (native/close! (native/open! ":memory:"))
+        (let [hook (first @(:shutdown-hooks runtime))]
+          (with-redefs-fn {(private-var 'chdb-shutdown) (constantly 1)}
+            (fn []
+              (check "zero owners do not prove a successful shutdown"
+                     {:type ::native/shutdown-incomplete :status 1 :references 0}
+                     (ex-data (rejected hook)))
+              (hook)
+              (check "failed shutdown remains claimed without a second close"
+                     [:exiting 2 ::native/process-exiting]
+                     [(:phase (native/active-storage)) (count @(:closes runtime))
+                      (:type (ex-data (rejected #(native/open! ":memory:"))))])))))))
+
   (let [legacy (fake-native [])]
     (legacy-last-close-cycle! legacy)
     (check "red control boots once per legacy last-close/reopen cycle"
@@ -304,6 +325,8 @@
                        :references 0 :anchored? false}]
                  [@(:active runtime) (count @(:closes runtime))
                   (native/active-storage)])
+          (check "successful engine shutdown happens once after anchor close"
+                 1 (count (filter #{:shutdown} @(:events runtime))))
           (let [before-connects @(:connects runtime)
                 error (rejected #(native/open! ":memory:"))]
             (check "process-exit claim rejects every later native open"
@@ -360,12 +383,13 @@
           ;; teardown has started. It releases its own anchor exactly once,
           ;; while leaving the failed public owner's conservative bookkeeping
           ;; intact. This is intentionally outside the orderly Quint trace.
-          (hook)
+          (check "failed owner prevents a successful engine shutdown"
+                 ::native/shutdown-incomplete (:type (ex-data (rejected hook))))
           (hook)
           (let [before-connects @(:connects runtime)
                 open-error (rejected #(native/open! ":memory:"))]
             (check "forced teardown after failed public close releases only anchor"
-                   [2 {:phase :exit-closed :path ":memory:"
+                   [2 {:phase :exiting :path ":memory:"
                        :references 1 :anchored? false}
                     ::native/process-exiting before-connects]
                    [(count @(:closes runtime)) (native/active-storage)

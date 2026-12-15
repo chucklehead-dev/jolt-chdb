@@ -1,0 +1,28 @@
+{:date "2026-12-14"
+ :base "b1435fe9821a86947b37e0112542047560ae2754"
+ :runtime {:version "0.8.34"
+           :source "c9560a078514de45a6fc09c5b6c8a49cfc5dfc17"
+           :archive-sha256 "d486cdd8c87c4ad65851e437e2c18c8ee5decce156b5bc7b016882bc22484462"
+           :binary-sha256 "95110076000b57b90f8cc347462ff41d349730c66466646b57108fc5f4e213bb"
+           :local-chez-preflight "10.4.1"}
+ :installer-sha256 "e8c0647b81d6febad707e8067bf4a66370ebfb3696cf53291a87990311d39637"
+ :hegel {:source "ae95d82034fe79fd6b7c31e56bc3bb3c5dcf7660" :native-version "0.36.3"
+         :native-sha256 "12d804f8767f926f8ec22a733e57af265f0b79f383ce78cc8d9fcbae2a8a3ad7"}
+ :evidence-root "/home/chuck/ai-src/artifacts/jolt-0834-compat-20261214"
+ :properties
+ [{:native "26.7.3" :exit 0 :valid-cases [24 20 32 14 10]
+   :log "chdb-26.7.3-properties-v2.log"
+   :sha256 "9dd64e25ee7b006dd9902e3c0137f1cebb95a9e0b6ed35062e752e5992492c44"}
+  {:native "26.9.0" :exit 0 :valid-cases [24 20 32 14 10]
+   :log "chdb-properties-v1.log"
+   :sha256 "96fbc611bea54310740931ccd868d91c5130be2a6d93a1a5c2ddaa32165a2611"}
+  {:native "26.11.1" :exit 0 :valid-cases [24 20 32 14 10]
+   :seed "18446744073709551615"
+   :native-sha256 "d7af5e4695493892f9113d81114cf9ee8b3491e05c9a36e320ce380d5b06417b"
+   :log "chdb-26.11.1-properties-v2.log"
+   :sha256 "3f49ffb688884f15784c25e775cdf81573cb1a776b7383163839a8650a85397f"}]
+ :aggregate {:exit 1 :status :compile-blocked :log "chdb-baseline.log"
+             :sha256 "96b09246701b4f81c0ca9b8d2d06580f1aa281a842fd23ff9ab1a50f6ffb589d"
+             :missing-var "clojure.data.json/*experimental-native-writer*"}
+ :qualification :incomplete :production-pins-changed? false :hosted-ci-run? false
+ :retention :retain-controls-caches-and-failure-evidence-until-integration-gates-pass}

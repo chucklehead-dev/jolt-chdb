@@ -5,6 +5,8 @@
             [hegel.generator :as g]
             [hegel.stateful :as hs]
             [jdbc.chdb :as chdb]
+            [jdbc.chdb.byte-copy :as byte-copy]
+            [jolt.ffi :as ffi]
             [jdbc.core :as jdbc]))
 
 (def ^:private base-options
@@ -26,11 +28,12 @@
 (defn- run-property! [name options body]
   (let [seed (System/getenv "HEGEL_SEED")
         options (cond-> (merge base-options {:name name} options)
-                  (seq seed) (assoc :seed (parse-long seed)))
+                  (seq seed) (assoc :seed (bigint seed)))
         result (h/run-test! options body)]
     (println "  hegel" name "seed" (:seed result)
              "valid" (:valid-test-cases result))
-    (when-not (and (:passed? result) (not (:flaky? result)))
+    (when-not (and (:passed? result) (not (:flaky? result))
+                   (pos? (:valid-test-cases result)))
       (throw (ex-info (str "Hegel property failed: " name) result)))
     result))
 
@@ -194,8 +197,25 @@
          (finally
            (.close conn)))))))
 
+(defn- prefix-copies! []
+  (run-property!
+   "chdb/ffi-prefix-copies" {:test-cases 64}
+   (fn [_]
+     (let [input (h/draw! (g/bytes {:max-size 256}))
+           before (vec input)
+           n (h/draw! (g/integer 0 (alength input)))
+           size (+ n 2)
+           expected (vec (concat [91] (take n before) [91]))]
+       (doseq [write! [byte-copy/write-ffi-prefix! byte-copy/write-prefix!]]
+         (ffi/with-alloc [p size]
+           (ffi/write-array p (byte-array (repeat size (byte 91))))
+           (require! "chdb/prefix/length" n (write! (inc p) input n))
+           (require! "chdb/prefix/guards" expected (vec (ffi/read-array p :byte size)))
+           (require! "chdb/prefix/source" before (vec input))))))))
+
 (defn run-properties! []
   (println "chDB Hegel properties")
+  (prefix-copies!)
   (scalar-roundtrips!)
   (placeholder-lexing!)
   (encoded-query-bounds!)

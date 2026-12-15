@@ -332,7 +332,7 @@
                                        {:json-backend :unknown})))))))))
 
 #?(:jolt
-   (deftest explicit-native-backend-keeps-extensions-and-worker-selection
+   (defn- check-native-extensions! [writer-var]
      (doseq [parallelism [1 4] backend [:native-guarded :native-guarded-string-cache]]
        (let [loader (ns-resolve 'jdbc.chdb.json-each-row 'load-native-writer-factory!)
              calls (atom 0)
@@ -349,8 +349,7 @@
            (is (= backend (:json-backend (encoder/encoder-info context))))
            (is (true? (:source-only? (encoder/encoder-info context))))
            ;; An explicit backend wins over the caller binding in every worker.
-           (binding [json/*experimental-native-writer*
-                     (fn [& _] (throw (ex-info "wrong backend" {})))]
+           (with-bindings {writer-var (fn [& _] (throw (ex-info "wrong backend" {})))}
              (is (= "{\"n\":42}\n{\"n\":1}\n{\"n\":2}\n{\"n\":3}\n"
                     (encoder/encode-text! context
                                           [{"n" custom} {"n" 1} {"n" 2} {"n" 3}]))))
@@ -363,7 +362,7 @@
            (finally (encoder/close! context)))))))
 
 #?(:jolt
-   (deftest native-payload-writers-are-fresh-per-batch-and-worker
+   (defn- check-fresh-native-writers! []
      (doseq [parallelism [1 4] backend [:native-guarded :native-guarded-string-cache]]
        (let [loader (ns-resolve 'jdbc.chdb.json-each-row 'load-native-writer-factory!)
              created (atom 0) observed (atom [])
@@ -398,7 +397,7 @@
               (failure-type #(encoder/open-encoder {:json-backend backend})))))))
 
 #?(:jolt
-   (deftest string-cache-backend-selects-its-explicit-factory
+   (defn- check-string-cache-factory! []
      (let [loader (ns-resolve 'jdbc.chdb.json-each-row 'load-native-writer-factory!)
            selected (atom [])]
        (with-redefs-fn {loader (fn [name]
@@ -413,9 +412,22 @@
               (finally (encoder/close! context))))))))
 
 #?(:jolt
+   (deftest native-writer-contract
+     ;; CI also requires --qualified in a fresh process on the fork runtime.
+     (if-let [writer (ns-resolve 'clojure.data.json '*experimental-native-writer*)]
+       (do (check-native-extensions! writer)
+           (check-fresh-native-writers!)
+           (check-string-cache-factory!))
+       (doseq [parallelism [1 4] backend [:native-guarded :native-guarded-string-cache]]
+         (is (= :jdbc.chdb.json-each-row/native-unavailable
+                (failure-type #(encoder/open-encoder {:parallelism parallelism
+                                                      :json-backend backend}))))))))
+
+#?(:jolt
    (deftest string-cache-missing-capability-fails-closed
-     (require 'clojure.data.json.jolt-native)
-     (let [factory (ns-resolve 'clojure.data.json.jolt-native 'load-payload-string-caching-writer!)]
+     (let [factory (when (ns-resolve 'clojure.data.json '*experimental-native-writer*)
+                     (require 'clojure.data.json.jolt-native)
+                     (ns-resolve 'clojure.data.json.jolt-native 'load-payload-string-caching-writer!))]
        (letfn [(check! []
                  (let [error (try (encoder/open-encoder {:json-backend :native-guarded-string-cache})
                                   nil (catch Throwable error error))]

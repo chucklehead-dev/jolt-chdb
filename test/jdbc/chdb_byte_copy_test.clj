@@ -50,6 +50,12 @@
       (is (= (vec (repeat 8 91)) (contents pointer 8)))))
   (is (= 0 (copy/write-prefix! ffi/null (byte-array 0) 0))))
 
+(deftest partial-ffi-write-preserves-tail
+  (ffi/with-alloc [pointer 5]
+    (ffi/write-array pointer (byte-array [91 91 91 91 91]))
+    (is (= 3 (copy/write-ffi-prefix! pointer (byte-array [-1 0 127 4 5]) 3)))
+    (is (= [-1 0 127 91 91] (contents pointer 5)))))
+
 (deftest fallback-and-boxed-byte-backing-are-correct
   (let [input (byte-array [(byte 0) (byte -1) (byte 127) (byte -128) (byte 65)])
         boxed ((scheme/eval-string "(lambda () (make-jolt-array (vector 0 -1 127 -128 65) 'byte))"))

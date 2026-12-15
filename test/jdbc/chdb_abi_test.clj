@@ -422,9 +422,9 @@
            (mapv :function (abi/binding-specs smoke-function-ids)))
     (check "compatibility Jolt version agrees with deps.edn"
            (:jolt/min-version deps) (get-in pins [:jolt :version]))
-    (check "crypto provider uses the maintained macOS Intel OpenSSL selector"
-           {:git/url "https://github.com/casselc/jolt-crypto.git"
-            :git/sha "649c993780a0f269938c9c6afa3bae7e9709bb48"}
+    (check "crypto provider uses upstream with Intel Homebrew OpenSSL support"
+           {:git/url "https://github.com/jolt-lang/crypto.git"
+            :git/sha "3eee8b0578e7643070919e7c4ed65f817c91fb12"}
            (get-in deps [:deps 'jolt-lang/jolt-crypto]))
     (check "hosted Jolt compiler agrees with the compatibility manifest"
            true (hosted-jolt-pin-matches? pins jolt-action jolt-workflows))
@@ -624,6 +624,10 @@
            nil (:missing durable))
     (check "Durable result retains its actual native version"
            native/version (:native-version durable)))
+
+  (with-redefs [ffi/find-symbol (fn [symbol] (when-not (= "chdb_shutdown" symbol) 1))]
+    (check "driver rejects missing terminal cleanup even at the version floor"
+           [:shutdown] (:missing (native/contract-capability :driver))))
 
   (with-redefs [native/chdb-version (fn [] "26.7.2")
                 ffi/find-symbol (fn [_] 1)]
