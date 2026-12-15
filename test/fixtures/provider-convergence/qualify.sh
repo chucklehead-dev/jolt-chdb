@@ -6,16 +6,16 @@ workspace_root=$(CDPATH= cd -- "$fixture_root/../../.." && pwd)
 jolt_wrapper=${JOLT_WRAPPER:-/home/chuck/ai-src/tools/jolt-with-chez-10.4.1}
 jolt_bin=${JOLT_BIN:-jolt}
 # Keep this exact reviewed provider identity coupled to the root deps.edn pin.
-# cb06349 retains the nil-native-handle construction guard and paired metadata,
-# adding host-table callback domains with legacy registration intact.
-provider_sha=cb06349c7ffe55e423021e402d4f182f4a27bcf7
+# 3f724e7 consumes submitted batches and retains the existing
+# host-table callback domains with legacy registration intact.
+provider_sha=3f724e7e1119161a44a70a47f0d9a0f3f365f704
 provider_tree_prefix=$(printf '%.7s' "$provider_sha")
 work=$(mktemp -d "${TMPDIR:-/tmp}/jolt-chdb-provider-convergence.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 # Dependency resolution and compilation caches are run-scoped. In particular,
 # a cpcache created while deps.edn selected cdc6931 must not answer a later
-# request for the reviewed callback-domain provider at cb06349.
+# request for the reviewed callback-domain provider at 3f724e7.
 mkdir -p "$work/jolt-cache" "$work/jolt-gitlibs"
 jolt_cmd() {
   env JOLT_CACHE_DIR="$work/jolt-cache" JOLT_GITLIBS_DIR="$work/jolt-gitlibs" \

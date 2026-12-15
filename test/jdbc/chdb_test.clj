@@ -1,5 +1,6 @@
 (ns jdbc.chdb-test
-  (:require [clojure.string :as str]
+  (:require [jdbc.chdb.engine :as engine]
+            [clojure.string :as str]
             [clojure.test :as test]
             [db.jdbc]
             [db.driver :as driver]
@@ -84,13 +85,13 @@
                   ffi/sizeof (fn [_] 8)
                   ffi/write (fn [pointer type value offset]
                               (swap! writes conj [pointer type value offset]))]
-      (#'chdb/pointer-array! allocated buffers)
+      (#'engine/pointer-array! allocated buffers)
       (check "pointer array writes values before offsets"
              [[:array-pointer :pointer 101 0]
               [:array-pointer :pointer 202 8]]
              @writes)
       (reset! writes [])
-      (#'chdb/length-array! allocated buffers)
+      (#'engine/length-array! allocated buffers)
       (check "length array writes values before offsets"
              [[:array-pointer :size_t 11 0]
               [:array-pointer :size_t 22 8]]

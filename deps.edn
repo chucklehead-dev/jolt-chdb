@@ -6,10 +6,11 @@
          :git/sha "80e5fc22d9ddd8ee2f2f525580fbc643d0ecba4c"}
         jolt-lang/db
         {:git/url "https://github.com/casselc/db.git"
+         ;; Consume each submitted batch once, even when dispatch fails.
          ;; The pure Durable observation boundary requires this read-only
          ;; JDBC context lookup. This pin also gates class callbacks to host
          ;; tables on domain-capable runtimes, with legacy registration intact.
-         :git/sha "cb06349c7ffe55e423021e402d4f182f4a27bcf7"}
+         :git/sha "3f724e7e1119161a44a70a47f0d9a0f3f365f704"}
         org.clojure/data.json
         {:git/url "https://github.com/casselc/data.json.git"
          :git/sha "3adc8c5d3a57a30d18f62bad9d1c7a5c1f6857e0"}
@@ -19,7 +20,16 @@
         jolt-lang/jolt-crypto
         {:git/url "https://github.com/jolt-lang/crypto.git"
          :git/sha "3eee8b0578e7643070919e7c4ed65f817c91fb12"}}
- :aliases {:upstream-json
+ :aliases {:upstream-db
+           {:extra-paths ["experimental"]
+            :override-deps
+            {jolt-lang/db
+             {:git/url "https://github.com/jolt-lang/db.git"
+              :git/sha "d935baaff2a787b682f2acb3feb15ffde472d1a7"}
+             io.github.jolt-lang/time
+             {:git/url "https://github.com/jolt-lang/time.git"
+              :git/sha "f5f94685c510076594c17f39b8c51d652b0837d8"}}}
+           :upstream-json
            {:override-deps {org.clojure/data.json {:mvn/version "2.5.2"}}}
            :confirmed-request-test
            {:extra-paths ["test"]

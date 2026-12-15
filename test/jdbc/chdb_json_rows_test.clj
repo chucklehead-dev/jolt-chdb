@@ -1,5 +1,6 @@
 (ns jdbc.chdb-json-rows-test
-  (:require [clojure.test :refer [deftest is run-tests]]
+  (:require [jdbc.chdb.engine :as engine]
+            [clojure.test :refer [deftest is run-tests]]
             [db.jdbc] [jdbc.core :as jdbc]
             [db.driver :as driver] [db.jdbc-shim :as shim]
             [clojure.data.json :as json] [clojure.string :as str]
@@ -28,7 +29,7 @@
         executions (atom []) result {:labels [] :rows [] :count 1}]
     (try
       (with-redefs-fn
-        {(ns-resolve 'jdbc.chdb 'rewrite-placeholders)
+        {(ns-resolve 'jdbc.chdb.engine 'rewrite-placeholders)
          (fn [& _] (throw (ex-info "row payload was lexed as SQL" {})))
          #'chdb/stream-insert! (fn [& _] (throw (ex-info "stream transport used" {})))
          #'chdb/execute-prepared-any (fn [h prepared]

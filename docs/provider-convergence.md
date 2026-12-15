@@ -2,7 +2,11 @@
 
 jolt-chdb and Samizdat share one database/JDBC implementation. The canonical
 library key is `jolt-lang/db`; jolt-chdb resolves that key to the integrated
-`casselc/db` revision `cb06349c7ffe55e423021e402d4f182f4a27bcf7`.
+`casselc/db` revision `3f724e7e1119161a44a70a47f0d9a0f3f365f704`.
+
+This revision consumes submitted batches on success or failure and supports
+clearBatch. A failed group can leave earlier writes in place. Retry only
+when the application has reconciled those writes.
 
 This is ancestry, not a resolver substitution. The reviewed revision extends
 the original convergence baseline with the canonical time-provider repair and
@@ -51,7 +55,7 @@ Use only the canonical key:
 ```clojure
 jolt-lang/db
 {:git/url "https://github.com/casselc/db.git"
- :git/sha "cb06349c7ffe55e423021e402d4f182f4a27bcf7"}
+ :git/sha "3f724e7e1119161a44a70a47f0d9a0f3f365f704"}
 ```
 
 Remove `io.github.casselc/db` from a graph that already has `jolt-lang/db`.
@@ -81,7 +85,7 @@ resolved `-Stree` and `-Spath` text should be retained as build evidence.
 
 The green graph combines Samizdat commit
 `22be90ddf9b05ba8406d6ec231d2748a4da22d8e` with the current jolt-chdb
-checkout. Its `jolt -Stree` must select `jolt-lang/db cb06349`; its
+checkout. Its `jolt -Stree` must select `jolt-lang/db 3f724e7`; its
 `jolt -Spath` must expose exactly one physical source root for every shared
 `db.*` and `next.jdbc.*` namespace path derived from that provider tree. Two
 fresh Jolt processes then each keep a Samizdat SQLite connection open. The
@@ -98,7 +102,7 @@ control; dependency order is never treated as coexistence evidence.
 
 The qualifier creates run-scoped `JOLT_CACHE_DIR` and `JOLT_GITLIBS_DIR`
 trees. It derives the complete `db/**/*.clj` and `next/**/*.clj` inventory from
-the resolved `cb06349c7ffe55e423021e402d4f182f4a27bcf7` provider root rather
+the resolved `3f724e7e1119161a44a70a47f0d9a0f3f365f704` provider root rather
 than a hand-maintained list, and its causal control proves that a newly added
 namespace is checked. `-Stree` abbreviates git revisions and is only a graph
 diagnostic; the full-SHA gate is the exact revision embedded in the resolved

@@ -1,5 +1,6 @@
 (ns jdbc.chdb-placeholder-scan-test
-  (:require [clojure.test :refer [deftest is run-tests testing]]
+  (:require [jdbc.chdb.engine :as engine]
+            [clojure.test :refer [deftest is run-tests testing]]
             [jdbc.chdb :as chdb]
             [jdbc.chdb.placeholder-detector :as detector]))
 
@@ -9,10 +10,10 @@
          {:error (ex-message error) :data (ex-data error)})))
 
 (defn- reference [sql params]
-  (#'chdb/rewrite-placeholders-with-scan sql params))
+  (#'engine/rewrite-placeholders-with-scan sql params))
 
 (defn- candidate [sql params]
-  (#'chdb/rewrite-placeholders sql params))
+  (#'engine/rewrite-placeholders sql params))
 
 (defn- check-equivalent! [sql]
   (is (= (outcome #(reference sql [])) (outcome #(candidate sql [])))
@@ -23,8 +24,8 @@
   (is (false? (detector/try-code-placeholder? "SELECT '?'")))
   (is (true? (detector/try-code-placeholder? "SELECT '?' AS literal, ?")))
   (is (nil? (detector/try-code-placeholder? nil)))
-  (let [calls (atom 0) original @#'chdb/portable-code-placeholder?]
-    (with-redefs [chdb/portable-code-placeholder?
+  (let [calls (atom 0) original @#'engine/portable-code-placeholder?]
+    (with-redefs [engine/portable-code-placeholder?
                   (fn [sql] (swap! calls inc) (original sql))]
       (is (= "SELECT '?'" (chdb/prepared-sql (chdb/prepare-query "SELECT '?'" []))))
       (is (zero? @calls))
@@ -104,16 +105,16 @@
             :data {:placeholders 1 :parameters 0 :jdbc/sql-error true}}
            (outcome #(chdb/prepare-query sql [])))))
   (testing "a true detector still reaches the established error-producing scanner"
-    (let [calls (atom 0) original (deref #'chdb/rewrite-placeholders-with-scan)]
+    (let [calls (atom 0) original (deref #'engine/rewrite-placeholders-with-scan)]
       (with-redefs-fn
-        {(ns-resolve 'jdbc.chdb 'rewrite-placeholders-with-scan)
+        {(ns-resolve 'jdbc.chdb.engine 'rewrite-placeholders-with-scan)
          (fn [sql params] (swap! calls inc) (original sql params))}
         #(do (outcome (fn [] (chdb/prepare-query "SELECT ?" [])))
              (is (= 1 @calls))))))
   (testing "accepted quoted payloads do not construct a rewritten SQL string"
     (let [sql "INSERT INTO t FORMAT JSONEachRow\n{\"body\":\"ready?\"}\n"]
       (with-redefs-fn
-        {(ns-resolve 'jdbc.chdb 'rewrite-placeholders-with-scan)
+        {(ns-resolve 'jdbc.chdb.engine 'rewrite-placeholders-with-scan)
          (fn [& _] (throw (ex-info "unexpected full rewrite" {})))}
         #(is (identical? sql (chdb/prepared-sql (chdb/prepare-query sql [])))))))
   (testing "bound requests retain the reference rewrite and error behavior"

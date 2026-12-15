@@ -1,7 +1,7 @@
 (ns jdbc.chdb-durable-native-test
   (:require [clojure.string :as str]
             [db.jdbc]
-            [jdbc.chdb :as chdb]
+            [jdbc.chdb :as chdb] [jdbc.chdb.engine :as engine]
             [jdbc.chdb.durable :as durable]
             [jdbc.chdb.durable.backend :as backend]
             [jdbc.chdb.durable.control :as control]
@@ -134,8 +134,8 @@
   (check "unbound code placeholder is refused before native execution"
          true (boolean (rejected #(chdb/prepare-query "SELECT ?" []))))
   (let [other (chdb/prepare-query "SELECT 2" [])]
-    (with-redefs [chdb/prepare-query (fn [_ _] other)
-                  chdb/execute-prepared-any (fn [_ prepared]
+    (with-redefs [engine/prepare-query (fn [_ _] other)
+                  engine/execute-prepared-any (fn [_ prepared]
                                               (check "rewrite mismatch uses ordinary execution"
                                                      true (identical? other prepared))
                                               :fallback)]
