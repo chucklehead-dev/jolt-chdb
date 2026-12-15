@@ -19,7 +19,16 @@
         jolt-lang/jolt-crypto
         {:git/url "https://github.com/jolt-lang/crypto.git"
          :git/sha "3eee8b0578e7643070919e7c4ed65f817c91fb12"}}
- :aliases {:upstream-json
+ :aliases {:upstream-db
+           {:extra-paths ["experimental"]
+            :override-deps
+            {jolt-lang/db
+             {:git/url "https://github.com/jolt-lang/db.git"
+              :git/sha "d935baaff2a787b682f2acb3feb15ffde472d1a7"}
+             io.github.jolt-lang/time
+             {:git/url "https://github.com/jolt-lang/time.git"
+              :git/sha "f5f94685c510076594c17f39b8c51d652b0837d8"}}}
+           :upstream-json
            {:override-deps {org.clojure/data.json {:mvn/version "2.5.2"}}}
            :confirmed-request-test
            {:extra-paths ["test"]
