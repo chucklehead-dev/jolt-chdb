@@ -1,7 +1,8 @@
 (ns jdbc.chdb-owned-compact-stream-native-test
   "Explicit 26.9 streaming uncertainty probe; writer and reader run separately.
   Reader mode works with the stock executor and never calls the stream helper."
-  (:require [db.jdbc] [jdbc.core :as jdbc] [jdbc.chdb :as chdb]
+  (:require [jdbc.chdb.engine :as engine]
+            [db.jdbc] [jdbc.core :as jdbc] [jdbc.chdb :as chdb]
             [jdbc.chdb.native :as native]
             [jdbc.chdb.durable :as durable]
             [jdbc.chdb.durable.local-posix :as local]
@@ -21,7 +22,7 @@
               :object-id "owned-stream-uncertainty"
               :scratch-parent scratch}
         events (atom [])
-        original chdb/execute-owned-any-with-query-buffer]
+        original engine/execute-owned-any-with-query-buffer]
     (with-open [connection (jdbc/connection
                            (if (= mode "writer")
                              (durable/writer-dbspec (assoc spec :owner "stream-probe" :database "default"))
@@ -33,7 +34,7 @@
               statement (owned/try-snapshot
                          (.getBytes (str header "[1,\"ready?\"]\n[2,\"quote\\\"slash\\\\\"]\n") "UTF-8"))]
           (check! (= :confirmed (:state before)))
-          (with-redefs [chdb/execute-owned-any-with-query-buffer
+          (with-redefs [engine/execute-owned-any-with-query-buffer
                         (fn [handle actual buffer]
                           (if (identical? statement actual)
                             (do

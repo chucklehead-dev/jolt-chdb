@@ -1,5 +1,6 @@
 (ns jdbc.chdb-owned-statement-test
-  (:require [clojure.test :refer [deftest is run-tests]]
+  (:require [jdbc.chdb.engine :as engine]
+            [clojure.test :refer [deftest is run-tests]]
             [clojure.java.io :as io]
             [clojure.string :as string]
             [jolt.scheme :as scheme]
@@ -92,7 +93,7 @@
                   "/*?*/" "/*/*?*/?*/" "'\\'?'" "'a''?b'" "/" "-" "\\"]]
     (let [sql (str (apply str (repeat padding "a")) suffix)
           statement (owned/try-snapshot (.getBytes sql "UTF-8"))]
-      (is (= (@#'chdb/portable-code-placeholder? sql) (owned/code-placeholder? statement)))))
+      (is (= (@#'engine/portable-code-placeholder? sql) (owned/code-placeholder? statement)))))
   ;; Replay the lookahead <= mutant only with checked reads. The solver's
   ;; witness n=1/i=0 must throw, not perform an unsafe out-of-range access.
   (let [source (-> (slurp (io/resource "jdbc/chdb/owned_ascii_placeholder.ss"))
@@ -185,14 +186,14 @@
 (deftest byte-placeholder-detector-matches-lexical-oracle
   (doseq [n (range 5)
           sql (@#'lexical/words ["?" "'" "\"" "`" "\\" "-" "/" "*" "\n"] n)]
-    (is (= (@#'chdb/code-placeholder? sql)
+    (is (= (@#'engine/code-placeholder? sql)
            (owned/code-placeholder? (owned/try-snapshot (.getBytes sql "UTF-8"))))))
   (doseq [sql ["SELECT -- ?\r?" "SELECT -- ?\r\n?"
                "SELECT /* outer ? /* inner ? */ outer ? */ ?"
                "SELECT 'it\\'?', ?" "SELECT 'it''s ?'"
                "SELECT 'unterminated ?" "SELECT /* unterminated ?"
                (str "SELECT " (apply str (repeat 2048 "'a?',")) "'tail\\?'" "?")]]
-    (is (= (@#'chdb/code-placeholder? sql)
+    (is (= (@#'engine/code-placeholder? sql)
            (owned/code-placeholder? (owned/try-snapshot (.getBytes sql "UTF-8")))))))
 
 (deftest word-placeholder-skip-boundaries-match-independent-scalar-oracle
@@ -206,7 +207,7 @@
                   "/* ordinary? /* inner? */ text"
                   "'ordinary?text" "\"ordinary?text" "`ordinary?text"]]
     (let [sql (str (apply str (repeat padding "a")) syntax tail)]
-      (is (= (@#'chdb/portable-code-placeholder? sql)
+      (is (= (@#'engine/portable-code-placeholder? sql)
              (owned/code-placeholder? (owned/try-snapshot (.getBytes sql "UTF-8")))))
       (is (= sql (owned/text (owned/try-snapshot (.getBytes sql "UTF-8")))))))
   ;; Non-vacuity: dropping the code-mode '?' lane detector must be rejected.
@@ -229,7 +230,7 @@
                       (fn [& args] (swap! calls conj args) :result)
                       chdb/consume-json-result (fn [result] {:fixture result})]
           (is (= {:fixture :result}
-                 (chdb/execute-owned-any-with-query-buffer :handle statement buffer))))
+                 (engine/execute-owned-any-with-query-buffer :handle statement buffer))))
         (is (= 1 (count @calls)))
         (let [args (first @calls)]
           (is (= :connection (nth args 0)))
@@ -247,11 +248,11 @@
     (with-redefs [native/with-live-handle (fn [& _] (swap! calls inc))]
       (owned/with-query-buffer statement
         (fn [buffer]
-          (is (= legacy (failure #(chdb/execute-owned-any-with-query-buffer :handle statement buffer))))
-          (is (some? (failure #(chdb/execute-owned-any-with-query-buffer
+          (is (= legacy (failure #(engine/execute-owned-any-with-query-buffer :handle statement buffer))))
+          (is (some? (failure #(engine/execute-owned-any-with-query-buffer
                                :handle statement (assoc buffer :length 0)))))))
-      (is (some? (failure #(chdb/execute-owned-any-with-query-buffer :handle {} {}))))
-      (is (some? (failure #(chdb/execute-owned-any-with-query-buffer :handle statement nil))))
+      (is (some? (failure #(engine/execute-owned-any-with-query-buffer :handle {} {}))))
+      (is (some? (failure #(engine/execute-owned-any-with-query-buffer :handle statement nil))))
       (is (= 0 @calls)))))
 
 (deftest default-adapter-owned-policy-and-pointer-controls
@@ -270,7 +271,7 @@
                       native/with-query-buffer (fn [& _] (throw (ex-info "unexpected text buffer" {})))
                       native/classify-query-buffer!
                       (fn [_ buffer _] (reset! classified buffer) analysis)
-                      chdb/execute-owned-any-with-query-buffer
+                      engine/execute-owned-any-with-query-buffer
                       (fn [_ value buffer]
                         (is (identical? statement value))
                         (reset! executed buffer) :executed)
@@ -310,7 +311,7 @@
             ;; native execution witness, still not a wired Durable writer.
             (with-redefs [owned/text (fn [_] (throw (ex-info "unexpected text conversion" {})))
                           chdb/prepare-query (fn [& _] (throw (ex-info "unexpected text preparation" {})))]
-              (chdb/execute-owned-any-with-query-buffer handle statement buffer)))))
+              (engine/execute-owned-any-with-query-buffer handle statement buffer)))))
       (let [result (chdb/execute-any handle "SELECT n, s FROM owned_statement_sample" [])]
         (assert (= [[1 "ready?"]] (:rows result))))
       (println :real-native-owned-snapshot-green :rows 1 :wal-sql-equal true)
