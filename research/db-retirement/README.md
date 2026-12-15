@@ -1,5 +1,9 @@
 # DB fork retirement
 
+See the [batch fix and upstream review](review.md) for follow-up tests,
+performance measurements and proposed operation contracts. The baseline
+below records the original experiment with the published pins.
+
 Baseline 2b340feb, stock Jolt 0.8.34 Linux amd64, libchdb 26.7.3,
 jolt-hegel 0.9.2 and libhegel 0.53.2. The original -Srepro -M:test passed
 before extraction. Production stays on casselc/db cb06349c and time 80e5fc22.

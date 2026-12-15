@@ -1,7 +1,16 @@
 # Proposal for jolt-lang/db maintainers
 
-**Status** Local prototype for review, based on d935baaff2a787b682f2acb3feb15ffde472d1a7.
-The proposed API has two independent parts. Both can be reviewed without chDB.
+**Status** Local review series through 13a6cd7, based on d935baaff2a787b682f2acb3feb15ffde472d1a7.
+The [review series](review.md) separates batch lifecycle, capability checks
+and vendor operations. The operations patch uses the registration captured
+by the capability patch. Each can be tested without chDB.
+
+## Consume each submitted batch once
+
+Detach pending groups before dispatch, including plain statements. Empty
+submissions return empty counts locally. Discard stale generated keys before
+executing a prepared batch. clearBatch discards only queued work. Preserve
+each driver's error and rollback policy. Successful prefixes can persist.
 
 ## Prevent execution for unsupported features
 
@@ -18,7 +27,12 @@ Allow an explicit opt-out in the registration map.
  :generated-keys :none}
 ```
 
-A missing declaration preserves current behavior. Raise SQLException with
+For engines such as DuckDB, :transactions :flat permits ordinary transaction
+boundaries and rejects savepoint creation, release and rollback-to. This also
+means callers relying on nested transactions must decide where to flatten
+them. The shim must never turn a rollback-to into a full rollback.
+
+A missing declaration preserves current feature behavior. Raise SQLException with
 SQLState 0A000 before changing state or calling the backend. Apply this to
 transaction boundaries, savepoints, prepared keys by flag or column name,
 next.jdbc return-keys and generated-key batches. A no-op setAutoCommit(true)
@@ -41,8 +55,10 @@ Provide one public function in db.jdbc-shim.
 The caller supplies a shim connection and an expected registered vendor.
 The shim validates the connection, checks the lease is still open, checks
 vendor and operation, invokes the registered function and translates tagged
-SQL exceptions. Capture the operation registration at open and propagate it
-to a lease. No arbitrary caller function is given a handle. No SQL,
+SQL exceptions. Capture the entire registration at open and copy it to each lease.
+Replacing a vendor now affects future physical opens only. Existing pools
+must drain or reconnect to pick up a replacement. This avoids pairing a
+live handle with another driver's callbacks or feature declarations. No arbitrary caller function is given a handle. No SQL,
 transaction preflight or validity query is implicit. This permits a driver
 to implement a pure observation. Individual callbacks own validation, bounds,
 serialization with engine operations, error redaction and resource cleanup.
@@ -72,7 +88,7 @@ stream insert open while a second thread attempts to close its connection.
   storage-policy concepts. Do not make an operation registry a prerequisite
   for a conventional driver.
 
-The local patch is on branch prototype/chdb-registry in the DB checkout.
+The local series is on branch review/upstream-db-contributions in DB.
 Run the existing DB test entrypoint against SQLite and a disposable
 PostgreSQL instance. The self-contained registry tests use a fake driver.
 The downstream driver tests exercise leases, callback failure, native
