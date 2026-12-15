@@ -3,6 +3,12 @@
 An in-process chDB driver for Jolt's `jdbc.core` / `jolt-db` API. It uses
 `libchdb` directly through `jolt.ffi`; there is no server or sidecar.
 
+An opt-in [upstream DB registry experiment](research/db-retirement/README.md)
+compares ordinary JDBC behavior with the default driver. Keep it out of
+production. On the unmodified upstream shim a generated-key request can
+execute a write. On the current fork use a fresh prepared statement for
+each batch because repeated executeBatch calls replay earlier entries.
+
 Add the library to `deps.edn`, pinning the exact commit you intend to deploy:
 
 ```clojure

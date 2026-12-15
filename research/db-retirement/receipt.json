@@ -1,0 +1,151 @@
+{
+  "host": "linux-amd64",
+  "jolt": "0.8.34",
+  "chdb": "26.7.3",
+  "hegel": "0.9.2",
+  "libhegel": "0.53.2",
+  "base": "2b340febd5b700f2ed50d388c61dd1cdf32917e7",
+  "driver": "eb65c7cbee58a5a4f933a1b0b1833c7dc607da41",
+  "db": "d935baaff2a787b682f2acb3feb15ffde472d1a7",
+  "prototype": "4ec8c712408cb7c6f8052ee816490c6b8289f7de",
+  "lanes": {
+    "gate1": {
+      "fork": {
+        "scalars": {
+          "seed": "6997097870659247212",
+          "valid": 100
+        },
+        "lifecycle": {
+          "seed": "3326925549455414660",
+          "valid": 30
+        },
+        "statements": {
+          "seed": "7828092778831168369",
+          "valid": 30
+        },
+        "rows": {
+          "seed": "2739065971047242276",
+          "valid": 30
+        },
+        "databases": {
+          "seed": "6804136151202442795",
+          "valid": 30
+        },
+        "failure-recovery": {
+          "seed": "656632256095395322",
+          "valid": 30
+        },
+        "reduction": {
+          "seed": "7880713442947550493",
+          "valid": 30
+        }
+      },
+      "upstream": {
+        "scalars": {
+          "seed": "6997097870659247212",
+          "valid": 100
+        },
+        "lifecycle": {
+          "seed": "3326925549455414660",
+          "valid": 30
+        },
+        "statements": {
+          "seed": "7828092778831168369",
+          "valid": 30
+        },
+        "rows": {
+          "seed": "2739065971047242276",
+          "valid": 30
+        },
+        "databases": {
+          "seed": "6804136151202442795",
+          "valid": 30
+        },
+        "failure-recovery": {
+          "seed": "656632256095395322",
+          "valid": 30
+        },
+        "reduction": {
+          "seed": "7880713442947550493",
+          "valid": 30
+        },
+        "leases": {
+          "seed": "5887776155661005789",
+          "valid": 30
+        }
+      }
+    },
+    "nightly": {
+      "fork": {
+        "scalars": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "lifecycle": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "statements": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "rows": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "databases": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "failure-recovery": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "reduction": {
+          "seed": "20261214",
+          "valid": 200
+        }
+      },
+      "upstream": {
+        "scalars": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "lifecycle": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "statements": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "rows": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "databases": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "failure-recovery": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "reduction": {
+          "seed": "20261214",
+          "valid": 200
+        },
+        "leases": {
+          "seed": "20261214",
+          "valid": 200
+        }
+      }
+    }
+  },
+  "evidence": "/home/chuck/ai-src/artifacts/jolt-0834-compat-20261214/db-retirement",
+  "verified_sha256": "ea37544cc6704fd7000e04b32e2087cb7db63f72670bd27709a318691705a8f9",
+  "stock_086_full_aggregate": "failed-strict-utf8-decoder",
+  "upstream_unsupported_requests_reaching_sql": 8,
+  "prototype_unsupported_requests_reaching_sql": 0,
+  "promotion_qualified": false
+}
