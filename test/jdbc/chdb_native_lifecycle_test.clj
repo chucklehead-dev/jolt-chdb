@@ -81,7 +81,7 @@
 
 (defn- with-fake-native [runtime f]
   (with-redefs-fn
-    {(private-var 'driver-support) (delay {:status :supported})
+    {(private-var 'driver-support) (delay {:status :supported :native-version "26.11.1"})
      (private-var 'signals-disabled?) (atom false)
      (private-var 'storage-state)
      (atom {:phase :cold :path nil :references 0
@@ -253,6 +253,21 @@
   (println "chDB process-lifetime native ownership")
 
   (canonical-path-checks!)
+
+  (doseq [version ["26.7.3" "26.9.0"]]
+    (let [runtime (fake-native [])]
+      (with-fake-native
+        runtime
+        (fn []
+          (with-redefs-fn {(private-var 'driver-support)
+                           (delay {:status :supported :native-version version})}
+            (fn []
+              (native/close! (native/open! ":memory:"))
+              ((first @(:shutdown-hooks runtime)))
+              (check (str version " exits with anchor close only")
+                     [:exit-closed 0 0]
+                     [(:phase (native/active-storage)) @(:active runtime)
+                      (count (filter #{:shutdown} @(:events runtime)))])))))))
 
   (let [runtime (fake-native [])]
     (with-fake-native

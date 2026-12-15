@@ -9,6 +9,14 @@ teardown. The first physical path is therefore immutable for the process.
 Path identity is canonical: lexical `.`/`..` aliases and existing symlink
 prefixes resolve before the claim is compared.
 
+The 26.7.3 and 26.9.0 headers permit normal process exit after anchor
+close. On 26.7.3 an explicit engine stop after a Durable checkpoint can
+return CHDBError with zero public handles. These two versions retain the
+original exit path. Other supported versions require a successful
+`chdb_shutdown()` before reporting `:exit-closed`. A nonzero result leaves
+the hook in `:exiting` and raises `::shutdown-incomplete`. The hook never
+retries a native destructor. This policy applies only to process exit.
+
 The C owner is a raw FFI pointer, not a host-managed object with a native
 finalizer. Retaining it in process state preserves ownership but does not
 release it; the explicit hook is therefore part of the ownership contract.
@@ -67,7 +75,8 @@ stateDiagram-v2
   Anchored --> Anchored: open/close public same-path handles
   Anchored --> Anchored: reject different path before native connect
   Anchored --> Exiting: process hook claims anchor
-  Exiting --> ExitClosed: process hook closes anchor once
+  Exiting --> ExitClosed: anchor closed and required engine stop succeeded
+  Exiting --> Exiting: cleanup failed, no reopen or duplicate close
   ExitClosed --> ExitClosed: reject every new open
   Terminal --> Terminal: reject every open
 ```

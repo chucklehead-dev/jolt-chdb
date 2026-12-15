@@ -180,13 +180,15 @@
                :phase :exiting
                :anchor-owner nil)
         (chdb-close-conn anchor-owner)
-        ;; Admission checks the version and symbol before bootstrap. Keep
-        ;; the terminal claim on error, even when no public owners remain.
-        (let [status (chdb-shutdown)]
-          (when-not (zero? status)
-            (throw (ex-info "chDB process shutdown incomplete"
-                            {:type ::shutdown-incomplete :status status
-                             :references (:references @storage-state)}))))
+        ;; Only these two verified headers explicitly allow exit without an
+        ;; engine stop. 26.7.3 can return CHDBError after a Durable checkpoint
+        ;; even with zero owners. Newer engines require successful shutdown.
+        (when-not (#{"26.7.3" "26.9.0"} (:native-version @driver-support))
+          (let [status (chdb-shutdown)]
+            (when-not (zero? status)
+              (throw (ex-info "chDB process shutdown incomplete"
+                              {:type ::shutdown-incomplete :status status
+                               :references (:references @storage-state)})))))
         (swap! storage-state assoc :phase :exit-closed))))
   nil)
 

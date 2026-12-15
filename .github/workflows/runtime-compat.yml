@@ -45,7 +45,11 @@ jobs:
           "$JOLT_BIN" -Srepro -M:byte-copy-test
       - name: Upstream JSON comparison on the packaged engine
         if: matrix.chdb == '26.7.3'
-        run: timeout -k 10s 600s "$JOLT_BIN" -Srepro -M:upstream-json:test
+        run: |
+          # Avoid the rate-limited repo1 endpoint on shared hosted runners.
+          timeout -k 10s 600s "$JOLT_BIN" -Srepro \
+            -Sdeps '{:mvn/repos {"central" {:url "https://repo.maven.apache.org/maven2/"}}}' \
+            -M:upstream-json:test
       - name: Verify native teardown in an isolated process
         run: |
           "$JOLT_BIN" -Srepro -M:native-lifecycle-test

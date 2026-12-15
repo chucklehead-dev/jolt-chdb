@@ -25,6 +25,9 @@
     (expect! :anchored 1 (shutdown-engine))
     (hook)
     (expect! :closed :exit-closed (:phase (native/active-storage)))
+    ;; Legacy hooks only close the anchor. Probe their optional stop here.
+    (when (#{"26.7.3" "26.9.0"} expected-version)
+      (expect! :legacy-stop 0 (shutdown-engine)))
     (hook)
     (expect! :repeat 0 (shutdown-engine)))
   (expect! :reopen :jdbc.chdb.native/process-exiting

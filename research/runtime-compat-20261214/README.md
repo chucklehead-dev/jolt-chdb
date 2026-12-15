@@ -17,8 +17,11 @@ fork workflow still requires its qualified writer tests.
 
 The driver contract now requires chdb_shutdown, present in all three tested
 libraries. Custom libraries lacking it fail admission. The process hook
-claims and closes the anchor once, calls shutdown, and publishes exit-closed
-only on success. Errors retain the exiting state and report shutdown-incomplete.
+claims and closes the anchor once. A persistent typed checkpoint reproduced
+CHDBError at zero references on 26.7.3, including on retry. The 26.7.3 and
+26.9.0 headers explicitly allow process exit without engine stop. These
+versions retain anchor-only exit. Other versions require shutdown success.
+Errors retain the exiting state and report shutdown-incomplete.
 The isolated real-engine test verifies refusal with a live anchor, successful
 shutdown after close, idempotence and rejection of further opens. Mock tests
 also cover cleanup failure at zero references. Signal and cross-platform
