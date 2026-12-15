@@ -120,3 +120,36 @@
   (doseq [[id f] [["lifecycle" lifecycle!] ["statements" statements!] ["rows" rows!]
                   ["databases" databases!] ["failure-recovery" failures!] ["reduction" reduction!]]]
     (property! id false f)))
+
+;; Enable only on revisions with consume-on-failure and clearBatch support.
+(defn- batches! [prepared?]
+  (with-open [c (jdbc/connection t/uri)]
+    (jdbc/execute! c "create temporary table batch_rows (n Int64) engine=Memory")
+    (with-open [s (if prepared?
+                    (.prepareStatement (proto/connection c) "insert into batch_rows select toInt64(?)")
+                    (.createStatement (proto/connection c)))]
+      (let [add (fn [state n]
+                  (if prepared?
+                    (do (.setObject s 1 (str n)) (.addBatch s))
+                    (.addBatch s (str "insert into batch_rows select toInt64('" n "')")))
+                  (update state :pending conj n))
+            submit (fn [{:keys [pending accepted]}]
+                     (let [prefix (take-while number? pending)
+                           actual (try (vec (.executeBatch s))
+                                       (catch java.sql.BatchUpdateException _ :failed))]
+                       (t/check! :submission
+                                 (if (= pending prefix) (vec (repeat (count pending) 1)) :failed)
+                                 actual)
+                       {:accepted (into accepted prefix) :pending []}))]
+        (machine!
+         {:accepted [] :pending []}
+         [(hs/rule :enqueue #(add % (sample)))
+          (hs/rule :clear (fn [m] (.clearBatch s) (assoc m :pending [])))
+          (hs/rule :submit submit)
+          (hs/rule :repeat #(submit (submit %)))
+          (hs/rule :recover #(-> % (add 1) (add "bad") (add 2) submit (add 3) submit))]
+         #(= (sort (:accepted %)) (map :n (jdbc/fetch c "select n from batch_rows order by n"))))))))
+
+(defn batch-properties! []
+  (property! "prepared-batches" false #(batches! true))
+  (property! "plain-batches" false #(batches! false)))

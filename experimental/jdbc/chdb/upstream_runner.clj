@@ -6,9 +6,10 @@
 
 (defn -main [& [mode]]
   (suite/ordinary! registry/typed-param)
-  (caps/verify! (= "prototype" mode))
+  (caps/verify! (contains? #{"prototype" "review"} mode))
   (suite/batch-reuse! :upstream)
   (suite/mutation-controls!)
   (swarm/exercise!)
+  (when (= mode "review") (swarm/batch-properties!))
   (swarm/property! "leases" false caps/leases!)
   (println :registry-suite :upstream :passed))
