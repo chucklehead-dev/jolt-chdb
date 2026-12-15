@@ -1,6 +1,7 @@
 (ns jdbc.chdb.durable.s3-curl
   "Jolt-native libcurl transport for the Durable S3 backend."
   (:require [clojure.string :as str]
+            [jdbc.chdb.byte-copy :as byte-copy]
             [jdbc.chdb.durable.s3 :as s3]
             [jdbc.chdb.durable.s3-body :as body]
             [jdbc.chdb.durable.s3-headers :as response-header]
@@ -261,8 +262,7 @@
         {:input input :byte-count byte-count
          :read-chunk! (body/chunk-reader
                        input byte-count
-                       (fn [destination buffer n]
-                         (ffi/write-array destination buffer 0 n)))
+                       byte-copy/write-ffi-prefix!)
          :close! (fn [] (.close input))}))))
 
 (defn- parse-header! [headers bytes]

@@ -76,6 +76,7 @@
 (abi/defjoltfn chdb-set-signal-handlers-enabled :set-signal-handlers-enabled)
 (abi/defjoltfn chdb-connect :connect)
 (abi/defjoltfn chdb-close-conn :close-conn)
+(abi/defjoltfn ^:private chdb-shutdown :shutdown)
 (abi/defjoltfn chdb-query-with-params-n :query-with-params-n)
 (abi/defjoltfn chdb-destroy-query-result :destroy-query-result)
 (abi/defjoltfn chdb-result-buffer :result-buffer)
@@ -179,6 +180,15 @@
                :phase :exiting
                :anchor-owner nil)
         (chdb-close-conn anchor-owner)
+        ;; Only these two verified headers explicitly allow exit without an
+        ;; engine stop. 26.7.3 can return CHDBError after a Durable checkpoint
+        ;; even with zero owners. Newer engines require successful shutdown.
+        (when-not (#{"26.7.3" "26.9.0"} (:native-version @driver-support))
+          (let [status (chdb-shutdown)]
+            (when-not (zero? status)
+              (throw (ex-info "chDB process shutdown incomplete"
+                              {:type ::shutdown-incomplete :status status
+                               :references (:references @storage-state)})))))
         (swap! storage-state assoc :phase :exit-closed))))
   nil)
 

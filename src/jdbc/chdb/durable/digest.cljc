@@ -80,7 +80,7 @@
                  (openssl-failure!))
                ;; Public caller bytes are not our private scratch buffer.
                ;; Retain the existing staging boundary for this entry point.
-               (ffi/write-array input-buffer bytes 0 (alength bytes))
+               (ffi/write-array input-buffer bytes)
                (when-not (= 1 (evp-digest-update context input-buffer
                                                   (alength bytes)))
                  (openssl-failure!))

@@ -25,7 +25,7 @@
 (def expected-mutant-count 2)
 
 (def expected-function-registry
-  #{:version :set-signal-handlers-enabled :connect :close-conn
+  #{:version :set-signal-handlers-enabled :connect :close-conn :shutdown
     :query-with-params-n :destroy-query-result :result-buffer :result-length
     :result-elapsed :result-rows-read :result-bytes-read
     :result-storage-rows-read :result-storage-bytes-read
