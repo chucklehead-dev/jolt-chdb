@@ -203,6 +203,14 @@ jobs:
           jdkFile: ${{ runner.temp }}/amazon-corretto-25.0.2.10.1-linux-x64.tar.gz
           java-version: '25.0.2+10.1'
           architecture: x64
+          # Reuse Maven artifacts across runs instead of repeatedly fetching
+          # the same pinned Clojure, Writ, Hegel, and fixture dependencies.
+          cache: maven
+          cache-dependency-path: |
+            deps.edn
+            test/fixtures/native-process-typed-exit/deps.edn
+            test/fixtures/provider-convergence/green/deps.edn
+            test/fixtures/provider-convergence/red/deps.edn
       - uses: DeLaGuardo/setup-clojure@13.5
         with:
           cli: latest
