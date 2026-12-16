@@ -94,12 +94,22 @@
            {:extra-deps
             {io.github.casselc/writ
              {:git/url "https://github.com/casselc/writ.git"
-              :git/sha "a9414d779b4152b36f0ecd6dbf3b8ad22918a878"}
+              :git/sha "0c3f87cbbe943e3e214c8744b8632120e34dd68a"}
              io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "dfdeefa882a0012c1ffb14d830c9b9197dfac2b1"}}
+              :git/sha "0d6cd1f7a4a1daa070b45639944f8438f4841efe"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-policy-writ-test"]}
+           :writ-behavior-test
+           {:extra-deps
+            {io.github.casselc/writ
+             {:git/url "https://github.com/casselc/writ.git"
+              :git/sha "0c3f87cbbe943e3e214c8744b8632120e34dd68a"}
+             io.github.chucklehead-dev/jolt-hegel
+             {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
+              :git/sha "0d6cd1f7a4a1daa070b45639944f8438f4841efe"}}
+            :extra-paths ["test"]
+            :main-opts ["-m" "jdbc.chdb-persistence-writ-test"]}
            :durable-control-test
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
@@ -327,6 +337,7 @@
          durable-native-test "jolt -M:durable-native-test"
          durable-policy-test "jolt -M:durable-policy-test"
          writ-policy-test "jolt -M:writ-policy-test"
+         writ-behavior-test "jolt -M:writ-behavior-test"
          durable-control-test "jolt -M:durable-control-test"
          durable-aspect-manifest-test "jolt -M:durable-aspect-manifest-test"
          durable-itf-test "jolt -M:durable-itf-test"

@@ -77,6 +77,23 @@ independent in-memory engine.
 See [Native process lifecycle](docs/native-lifecycle.md) for the upstream
 rationale, failure semantics, and qualification boundary.
 
+The focused Writ/Hegel qualification generates bounded rows and runs a real
+`create → insert → close → reopen → read → drop` workflow in a fresh logical
+database for every candidate. Writ checks the observed run and persisted-value
+law; Hegel shrinks and replays failures while teardown closes any live
+connection and removes the candidate database. Its planted control stores the
+wrong integer through the same native path, so a failure demonstrates persisted
+behavior rather than an injected exception:
+
+```sh
+jolt -A:writ-behavior-test -m hegel.install
+jolt -M:writ-behavior-test
+```
+
+This is ordinary chDB persistence through the process-owned in-memory anchor.
+Durable V1 recovery still requires a fresh native process and remains qualified
+by the separate subprocess suites.
+
 ## Durable storage (experimental)
 
 Durable mode stores a database checkpoint and later statement WAL segments in
