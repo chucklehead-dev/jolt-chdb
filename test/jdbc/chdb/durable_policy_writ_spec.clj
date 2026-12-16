@@ -42,6 +42,15 @@
              (= [:One] (statement-count analysis)))
         (= [:Accepted] (authorize [:Query] analysis)))))
 
+(law one-contained-plain-mutation-is-accepted
+  (forall [analysis Analysis]
+    (=> (and (= [:Mutating] (analysis-class analysis))
+             (= [:One] (statement-count analysis))
+             (target-contained? analysis)
+             (not (changes-lifecycle? analysis))
+             (not (has-secrets? analysis)))
+        (= [:Accepted] (authorize [:Execute] analysis)))))
+
 (law secret-bearing-execute-is-rejected
   (forall [analysis Analysis]
     (=> (has-secrets? analysis)
@@ -56,3 +65,32 @@
   (forall [analysis Analysis]
     (=> (changes-lifecycle? analysis)
         (not= [:Accepted] (authorize [:Execute] analysis)))))
+
+(law otherwise-valid-secret-execute-names-secrets
+  (forall [analysis Analysis]
+    (=> (and (= [:Mutating] (analysis-class analysis))
+             (= [:One] (statement-count analysis))
+             (target-contained? analysis)
+             (not (changes-lifecycle? analysis))
+             (has-secrets? analysis))
+        (= [:Rejected [:Secrets]] (authorize [:Execute] analysis)))))
+
+(law otherwise-valid-cross-database-execute-names-target
+  (forall [analysis Analysis]
+    (=> (and (= [:Mutating] (analysis-class analysis))
+             (= [:One] (statement-count analysis))
+             (not (target-contained? analysis))
+             (not (changes-lifecycle? analysis))
+             (not (has-secrets? analysis)))
+        (= [:Rejected [:TargetDatabase]]
+           (authorize [:Execute] analysis)))))
+
+(law otherwise-valid-lifecycle-execute-names-lifecycle
+  (forall [analysis Analysis]
+    (=> (and (= [:Mutating] (analysis-class analysis))
+             (= [:One] (statement-count analysis))
+             (target-contained? analysis)
+             (changes-lifecycle? analysis)
+             (not (has-secrets? analysis)))
+        (= [:Rejected [:DatabaseLifecycle]]
+           (authorize [:Execute] analysis)))))

@@ -80,6 +80,8 @@
   (check "a secret-bearing read remains admissible and must be redacted elsewhere"
          true (:has-secrets
                (policy/authorize-query! (assoc base-analysis :has-secrets true))))
+  (check "the pure decision core rejects an unknown operation"
+         :invalid-analysis (policy/admission-reason :future base-analysis))
   (doseq [[label analysis reason]
           [["empty query" (assoc base-analysis :statement-count 0) :statement-count]
            ["multi-statement query" (assoc base-analysis :statement-count 2) :statement-count]

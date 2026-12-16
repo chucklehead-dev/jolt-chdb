@@ -280,6 +280,8 @@ jobs:
         run: bash scripts/qualify-ffi-runtimes.sh jolt
       - name: Install pinned Hegel native library
         run: jolt -A:test -m hegel.install
+      - name: Install Hegel native library for Writ policy qualification
+        run: jolt -A:writ-policy-test -m hegel.install
       - name: Qualify Durable policy against its Writ laws
         run: jolt -Srepro -M:writ-policy-test
       - name: Test prepared WAL capability selector and failure contract

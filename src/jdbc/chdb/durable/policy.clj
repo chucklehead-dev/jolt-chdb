@@ -18,7 +18,9 @@
 
   This pure decision boundary is intentionally data-only. It lets consumers
   qualify the complete admission table without translating thrown exceptions,
-  while `authorize-query!` and `authorize-execute!` remain the public gates."
+  while `authorize-query!` and `authorize-execute!` remain the public gates.
+  `operation` is exactly `:query` or `:execute`; any other value returns
+  `:invalid-analysis`."
   [operation analysis]
   (cond
     (not (and (map? analysis)

@@ -21,4 +21,4 @@
                 analysis-map)]
     (if (or (and execute? (:has-secrets analysis-map)) (nil? reason))
       [:Accepted]
-      [:Rejected [(get rejection-reasons reason :InvalidAnalysis)]])))
+      [:Rejected [(get rejection-reasons reason)]])))

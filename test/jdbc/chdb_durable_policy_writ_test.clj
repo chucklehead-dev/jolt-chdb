@@ -19,9 +19,13 @@
   ['accepted-query-is-one-read-only-statement
    'accepted-execute-is-one-contained-plain-mutation
    'one-read-only-statement-is-accepted
+   'one-contained-plain-mutation-is-accepted
    'secret-bearing-execute-is-rejected
    'cross-database-execute-is-rejected
-   'database-lifecycle-execute-is-rejected])
+   'database-lifecycle-execute-is-rejected
+   'otherwise-valid-secret-execute-names-secrets
+   'otherwise-valid-cross-database-execute-names-target
+   'otherwise-valid-lifecycle-execute-names-lifecycle])
 
 (def law-coverage
   (into {}
@@ -123,14 +127,29 @@
                         :database ""
                         :verbosity :quiet
                         :suppress-health-checks [:filter-too-much]}})
+        confirmed (get-in report [:runs 0 :result :failures 0])
         failure (failure-of report)
-        data (some-> failure :exception ex-data)]
+        data (some-> failure :exception ex-data)
+        minimized (get-in data [:input 'analysis])
+        validation-plan
+        (writ/law-execution-plan
+         'jdbc.chdb.durable-policy-writ-spec
+         {:target 'jdbc.chdb.durable-policy-writ-drift
+          :laws ['secret-bearing-execute-is-rejected]})
+        minimized-verdict
+        ((-> validation-plan :laws first :evaluate!) [minimized])]
     (check "the original Writ law kills secret-bearing execute admission"
            false (:ok report))
     (check "the planted defect is attributed to the original law"
            'secret-bearing-execute-is-rejected (:writ/law data))
     (check "the minimized counterexample remains a typed Analysis value"
-           :Analysis (-> data :input (get 'analysis) first))))
+           :Analysis (first minimized))
+    (check "the confirmed failure reproduced after shrinking"
+           true (:reproduced? confirmed))
+    (check "the minimized counterexample is still secret-bearing"
+           true (nth minimized 3))
+    (check "Writ accepts the minimized value and reproduces the law failure"
+           :fail (:result minimized-verdict))))
 
 (defn run-checks! []
   (reset! failures 0)

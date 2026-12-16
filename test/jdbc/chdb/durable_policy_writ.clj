@@ -45,5 +45,5 @@
                 (case (first operation) :Query :query :Execute :execute)
                 (analysis-map analysis))]
     (if reason
-      [:Rejected [(get rejection-reasons reason :InvalidAnalysis)]]
+      [:Rejected [(get rejection-reasons reason)]]
       [:Accepted])))
