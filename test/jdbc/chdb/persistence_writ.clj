@@ -69,8 +69,12 @@
   (when (compare-and-set! torn-down? false true)
     (try
       (when-let [active @connection]
-        (when-not (.isClosed active) (.close active))
-        (reset! connection nil))
+        ;; jdbc.core connections guarantee idempotent close, not the full
+        ;; java.sql.Connection isClosed surface.
+        (try
+          (.close active)
+          (finally
+            (reset! connection nil))))
       (finally
         (with-open [admin (jdbc/connection "chdb::memory:")]
           (jdbc/execute! admin (str "drop database if exists `" database "`")))
