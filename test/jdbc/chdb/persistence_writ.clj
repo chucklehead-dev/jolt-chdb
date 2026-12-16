@@ -22,7 +22,9 @@
 
 (defn open-connection [input]
   (reset! (:connection run/*resources*)
-          (jdbc/connection {:vendor "chdb" :database (database)}))
+          (jdbc/connection {:vendor "chdb"
+                            :name ":memory:"
+                            :database (database)}))
   [:opened input])
 
 (defn create-table [input]
@@ -46,7 +48,9 @@
 
 (defn reopen-connection [input]
   (reset! (:connection run/*resources*)
-          (jdbc/connection {:vendor "chdb" :database (database)}))
+          (jdbc/connection {:vendor "chdb"
+                            :name ":memory:"
+                            :database (database)}))
   [:reopened input])
 
 (defn read-row [input]
