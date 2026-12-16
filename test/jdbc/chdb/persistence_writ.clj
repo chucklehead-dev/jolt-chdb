@@ -1,6 +1,7 @@
 (ns jdbc.chdb.persistence-writ
   "Real disposable chDB workflow used by the Writ/Hegel qualification."
   (:require [jdbc.core :as jdbc]
+            [jdbc.chdb]
             [writ.run :as run]))
 
 (defonce ^:private database-sequence (atom 0))
