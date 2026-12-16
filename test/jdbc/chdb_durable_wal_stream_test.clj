@@ -93,6 +93,35 @@
         (recur (next remaining) (+ base length) found))
       result)))
 
+(defn- run-prepared-wal-property! []
+  (let [prefix (apply str (repeat 131072 "a"))
+        result
+        (h/run-test!
+         {:name "chdb/durable-wal-prepared-boundaries"
+          :database "" :derandomize? true :verbosity :quiet :test-cases 80}
+         (fn [_]
+           (let [boundary (h/draw! (g/sampled-from [256 65536 131072]))
+                 offset (h/draw! (g/integer 0 40))
+                 suffix (h/draw! (g/vector {:min-size 1 :max-size 32}
+                                           (g/sampled-from ["a" "\"" "/" "\\" "\n" "\r"
+                                                            (str (char 0)) "β" "€" "😀"])))
+                 sql (str (subs prefix 0 (- boundary offset)) (apply str suffix))
+                 expected (wal/portable-line-bytes sql)
+                 prepared (wal/prepared-line sql)
+                 out (java.io.ByteArrayOutputStream.)]
+             (wal/write-prepared! out prepared)
+             (when-not (and (= (alength expected) (wal/prepared-size prepared))
+                            (Arrays/equals expected (.toByteArray out)))
+               (throw (ex-info "Prepared WAL differs from portable bytes"
+                               {:hegel/origin "chdb/durable-wal/prepared-boundaries"
+                                :boundary boundary :offset offset :suffix suffix}))))))]
+    (println "  hegel prepared-boundaries seed" (:seed result)
+             "valid" (:valid-test-cases result) "chunked" (wal/native-prepared-enabled?))
+    (when-not (and (:passed? result) (not (:flaky? result))
+                   (= 80 (:valid-test-cases result)))
+      (swap! failures inc)
+      (println "  FAIL prepared-boundaries" (pr-str result)))))
+
 (defn- run-lf-framing-property! [next-lf!]
   (println "Durable raw-LF framing Hegel property")
   (let [result
@@ -301,6 +330,7 @@
     (check "all LF matches in one chunk are causally required"
            [0 2 4]
            (scanned-lf-offsets next-lf! [[10 65 10 66 10]]))
+    (run-prepared-wal-property!)
     (run-lf-framing-property! next-lf!)
     (let [native-var (ns-resolve 'jdbc.chdb.byte-range 'native-search)]
       (check "scanner fallback control requires its real selector" true

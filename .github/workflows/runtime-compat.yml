@@ -45,6 +45,14 @@ jobs:
         run: |
           "$JOLT_BIN" -Srepro -M:json-optional-binding-test --ordinary
           "$JOLT_BIN" -Srepro -M:byte-copy-test
+      - name: Verify stock WAL chunk selection and generated replay boundaries
+        if: matrix.chdb == '26.7.3'
+        env:
+          JOLT_CHDB_REQUIRE_WAL_CHUNKS: 'true'
+        run: |
+          "$JOLT_BIN" -Srepro -M:durable-wal-chunks-test
+          "$JOLT_BIN" -Srepro -M:durable-wal-encoder-test
+          "$JOLT_BIN" -Srepro -M:durable-wal-stream-test
       - name: Upstream JSON comparison on the packaged engine
         if: matrix.chdb == '26.7.3'
         run: |

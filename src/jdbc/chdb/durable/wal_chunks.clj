@@ -13,7 +13,6 @@
   (delay
     ;; No copied byte-array representation. Missing host/compiler support is
     ;; caught by the behavioral selector before choosing any prepared output.
-    (scheme/proc "na-owned-bv->bytearray")
     (scheme/eval-string source)))
 
 (defn encode [sql]
