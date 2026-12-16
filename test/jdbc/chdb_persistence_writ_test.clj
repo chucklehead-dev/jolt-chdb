@@ -43,11 +43,24 @@
   (or (first (get-in report [:result :final]))
       (first (get-in report [:result :failures]))))
 
+(defn- failure-summary [report]
+  (when-let [error (some-> report retained-failure :exception)]
+    {:class (str (class error))
+     :message (ex-message error)
+     :data (ex-data error)
+     :suppressed (mapv (fn [suppressed]
+                         {:class (str (class suppressed))
+                          :message (ex-message suppressed)
+                          :data (ex-data suppressed)})
+                       (.getSuppressed ^Throwable error))}))
+
 (defn run-checks! []
   (reset! failures 0)
   (println "chDB persistence Writ/Hegel qualification")
   (let [[good opened closed]
         (qualification false)]
+    (when-not (:ok good)
+      (println "  diagnostic" (pr-str (failure-summary good))))
     (check "real create/insert/close/reopen/read behavior conforms"
            true (:ok good))
     (check "the caller's bounded persistence generator is disclosed"
@@ -60,6 +73,8 @@
         data (some-> failure :exception ex-data)
         minimized (get-in data [:writ/verdict :report :run :in])
         errors (get-in data [:writ/verdict :report :errors])]
+    (when-not (= "hegel.writ/behaviour-mismatch" (:hegel/origin data))
+      (println "  control diagnostic" (pr-str (failure-summary bad))))
     (check "the stale read projection fails the original Writ value law"
            false (:ok bad))
     (check "the failure has the stable Writ behavior identity"
