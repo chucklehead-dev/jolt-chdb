@@ -8,6 +8,7 @@ on:
       - .github/workflows/runtime-compat.yml
       - scripts/install-runtime-compat.sh
       - scripts/check-registry.sh
+      - scripts/check-wal-fallback.sh
       - experimental/**
       - deps.edn
       - resources/**
@@ -53,6 +54,7 @@ jobs:
           "$JOLT_BIN" -Srepro -M:durable-wal-chunks-test
           "$JOLT_BIN" -Srepro -M:durable-wal-encoder-test
           "$JOLT_BIN" -Srepro -M:durable-wal-stream-test
+          bash scripts/check-wal-fallback.sh "$RUNNER_TEMP/wal-fallback"
       - name: Upstream JSON comparison on the packaged engine
         if: matrix.chdb == '26.7.3'
         run: |
