@@ -12,27 +12,47 @@
                    :reason reason
                    :analysis analysis})))
 
-(defn- validate-analysis! [operation analysis]
-  (when-not (and (map? analysis)
-                 (contains? query-classes (:query-class analysis))
-                 (integer? (:statement-count analysis))
-                 (not (neg? (:statement-count analysis)))
-                 (boolean? (:has-secrets analysis))
-                 (boolean? (:writes-only-target-database analysis))
-                 (boolean? (:changes-database-lifecycle analysis)))
-    (reject! operation :invalid-analysis analysis))
-  analysis)
+(defn admission-reason
+  "Return nil when `analysis` is admitted for `operation`, otherwise the
+  stable rejection reason used by the throwing policy API.
+
+  This pure decision boundary is intentionally data-only. It lets consumers
+  qualify the complete admission table without translating thrown exceptions,
+  while `authorize-query!` and `authorize-execute!` remain the public gates."
+  [operation analysis]
+  (cond
+    (not (and (map? analysis)
+              (contains? query-classes (:query-class analysis))
+              (integer? (:statement-count analysis))
+              (not (neg? (:statement-count analysis)))
+              (boolean? (:has-secrets analysis))
+              (boolean? (:writes-only-target-database analysis))
+              (boolean? (:changes-database-lifecycle analysis))))
+    :invalid-analysis
+
+    (not= 1 (:statement-count analysis))
+    :statement-count
+
+    (= :query operation)
+    (when-not (= :read-only (:query-class analysis)) :query-class)
+
+    (= :execute operation)
+    (cond
+      (not= :mutating (:query-class analysis)) :query-class
+      (not (:writes-only-target-database analysis)) :target-database
+      (:changes-database-lifecycle analysis) :database-lifecycle
+      (:has-secrets analysis) :secrets
+      :else nil)
+
+    :else :invalid-analysis))
 
 (defn authorize-query!
   "Accept only one read-only statement. Secret-bearing reads are admissible
   because query text is not written to the statement WAL; telemetry/logging
   layers remain responsible for redaction."
   [analysis]
-  (validate-analysis! :query analysis)
-  (when-not (= 1 (:statement-count analysis))
-    (reject! :query :statement-count analysis))
-  (when-not (= :read-only (:query-class analysis))
-    (reject! :query :query-class analysis))
+  (when-let [reason (admission-reason :query analysis)]
+    (reject! :query reason analysis))
   analysis)
 
 (defn call-with-query-error-redaction
@@ -55,17 +75,8 @@
   "Accept exactly one persistent mutation wholly contained in the managed
   database, with no database-lifecycle change and no secret-bearing text."
   [analysis]
-  (validate-analysis! :execute analysis)
-  (when-not (= 1 (:statement-count analysis))
-    (reject! :execute :statement-count analysis))
-  (when-not (= :mutating (:query-class analysis))
-    (reject! :execute :query-class analysis))
-  (when-not (:writes-only-target-database analysis)
-    (reject! :execute :target-database analysis))
-  (when (:changes-database-lifecycle analysis)
-    (reject! :execute :database-lifecycle analysis))
-  (when (:has-secrets analysis)
-    (reject! :execute :secrets analysis))
+  (when-let [reason (admission-reason :execute analysis)]
+    (reject! :execute reason analysis))
   analysis)
 
 (defn analyze-query!

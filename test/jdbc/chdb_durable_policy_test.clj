@@ -24,6 +24,13 @@
 (defn- accepted? [authorize analysis]
   (try (authorize analysis) true (catch Throwable _ false)))
 
+(defn- rejection-reason [authorize analysis]
+  (try
+    (authorize analysis)
+    nil
+    (catch Throwable error
+      (:reason (ex-data error)))))
+
 (defn- run-exhaustive-boundary! []
   (let [analyses
         (vec
@@ -46,7 +53,9 @@
                     (not (:changes-database-lifecycle %))
                     (not (:has-secrets %))) analyses)
         actual-query (mapv #(accepted? policy/authorize-query! %) analyses)
-        actual-execute (mapv #(accepted? policy/authorize-execute! %) analyses)]
+        actual-execute (mapv #(accepted? policy/authorize-execute! %) analyses)
+        query-reasons (mapv #(policy/admission-reason :query %) analyses)
+        execute-reasons (mapv #(policy/admission-reason :execute %) analyses)]
     (check "query gate matches all 120 finite class/count/flag states"
            expected-query actual-query)
     (check "query gate admits exactly the eight irrelevant-flag read states"
@@ -54,7 +63,13 @@
     (check "execute gate matches all 120 finite class/count/flag states"
            expected-execute actual-execute)
     (check "execute gate admits exactly one state" 1
-           (count (filter true? actual-execute)))))
+           (count (filter true? actual-execute)))
+    (check "pure query decisions equal the throwing wrapper over all states"
+           query-reasons
+           (mapv #(rejection-reason policy/authorize-query! %) analyses))
+    (check "pure execute decisions equal the throwing wrapper over all states"
+           execute-reasons
+           (mapv #(rejection-reason policy/authorize-execute! %) analyses))))
 
 (defn run-checks! []
   (reset! failures 0)

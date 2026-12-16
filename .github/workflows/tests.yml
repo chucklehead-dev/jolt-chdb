@@ -280,6 +280,8 @@ jobs:
         run: bash scripts/qualify-ffi-runtimes.sh jolt
       - name: Install pinned Hegel native library
         run: jolt -A:test -m hegel.install
+      - name: Qualify Durable policy against its Writ laws
+        run: jolt -Srepro -M:writ-policy-test
       - name: Test prepared WAL capability selector and failure contract
         # Old pinned runtimes may select the portable fallback. Native candidate
         # qualification must additionally require JOLT_CHDB_REQUIRE_WAL_CHUNKS.
