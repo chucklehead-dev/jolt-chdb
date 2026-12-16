@@ -94,10 +94,10 @@
            {:extra-deps
             {io.github.casselc/writ
              {:git/url "https://github.com/casselc/writ.git"
-              :git/sha "88263b1b04a59486ce465ff990774b168a6880c5"}
+              :git/sha "a9414d779b4152b36f0ecd6dbf3b8ad22918a878"}
              io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "f21281d1a5da5bfaa08f7038f9f1662e2286c949"}}
+              :git/sha "dfdeefa882a0012c1ffb14d830c9b9197dfac2b1"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-policy-writ-test"]}
            :durable-control-test

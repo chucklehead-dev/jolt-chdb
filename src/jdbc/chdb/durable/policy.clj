@@ -23,6 +23,9 @@
   `:invalid-analysis`."
   [operation analysis]
   (cond
+    (not (contains? #{:query :execute} operation))
+    :invalid-analysis
+
     (not (and (map? analysis)
               (contains? query-classes (:query-class analysis))
               (integer? (:statement-count analysis))
@@ -46,7 +49,7 @@
       (:has-secrets analysis) :secrets
       :else nil)
 
-    :else :invalid-analysis))
+    :else nil))
 
 (defn authorize-query!
   "Accept only one read-only statement. Secret-bearing reads are admissible

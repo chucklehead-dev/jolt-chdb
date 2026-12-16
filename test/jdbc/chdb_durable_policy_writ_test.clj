@@ -2,6 +2,7 @@
   (:require [jdbc.chdb.durable-policy-writ :as adapter]
             [jdbc.chdb.durable-policy-writ-drift]
             [jdbc.chdb.durable-policy-writ-spec]
+            [jdbc.chdb.durable.policy :as policy]
             [writ.hegel :as writ-hegel]
             [writ.spec :as writ]))
 
@@ -49,6 +50,9 @@
 (defn- accepted? [operation analysis]
   (= [:Accepted] (adapter/authorize [operation] analysis)))
 
+(defn- error-of [f]
+  (try (f) nil (catch Throwable error error)))
+
 (defn- check-independent-boundary! []
   (let [analyses (vec (finite-analyses))
         query-results (mapv #(accepted? :Query %) analyses)
@@ -60,7 +64,13 @@
     (check "query accepts all eight irrelevant-flag variants of one read"
            8 (count (filter true? query-results)))
     (check "execute accepts exactly the contained plain mutation"
-           1 (count (filter true? execute-results)))))
+           1 (count (filter true? execute-results)))
+    (check "an unmapped production reason fails the closed adapter"
+           true
+           (instance?
+            IllegalArgumentException
+            (with-redefs [policy/admission-reason (fn [_ _] :future)]
+              (error-of #(adapter/authorize [:Query] (first analyses))))))))
 
 (defn- check-plan! []
   (let [plan (writ/law-execution-plan

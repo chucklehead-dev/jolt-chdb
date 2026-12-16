@@ -14,13 +14,16 @@
    :Control :control
    :Unknown :unknown})
 
-(def ^:private rejection-reasons
-  {:invalid-analysis :InvalidAnalysis
-   :statement-count :WrongStatementCount
-   :query-class :QueryClassRejected
-   :target-database :TargetDatabase
-   :database-lifecycle :DatabaseLifecycle
-   :secrets :Secrets})
+(defn- rejection-reason [reason]
+  ;; Keep this projection closed: a new production reason must update the
+  ;; Writ vocabulary instead of becoming a type-correct nil constructor.
+  (case reason
+    :invalid-analysis :InvalidAnalysis
+    :statement-count :WrongStatementCount
+    :query-class :QueryClassRejected
+    :target-database :TargetDatabase
+    :database-lifecycle :DatabaseLifecycle
+    :secrets :Secrets))
 
 (defn- statement-count [[tag value]]
   (case tag
@@ -45,5 +48,5 @@
                 (case (first operation) :Query :query :Execute :execute)
                 (analysis-map analysis))]
     (if reason
-      [:Rejected [(get rejection-reasons reason)]]
+      [:Rejected [(rejection-reason reason)]]
       [:Accepted])))
