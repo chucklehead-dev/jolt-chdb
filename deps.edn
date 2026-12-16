@@ -97,7 +97,7 @@
               :git/sha "88263b1b04a59486ce465ff990774b168a6880c5"}
              io.github.chucklehead-dev/jolt-hegel
              {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
-              :git/sha "219f5cfc97cdec54c98f47908a22071be2a8bc98"}}
+              :git/sha "f21281d1a5da5bfaa08f7038f9f1662e2286c949"}}
             :extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-policy-writ-test"]}
            :durable-control-test
