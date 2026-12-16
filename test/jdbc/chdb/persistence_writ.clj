@@ -81,7 +81,10 @@
           (finally
             (reset! connection nil))))
       (finally
-        (with-open [admin (jdbc/connection "chdb::memory:")]
+        ;; Use the same map form as candidate connections so db's URI parser
+        ;; cannot reinterpret the process-immutable storage identity.
+        (with-open [admin (jdbc/connection {:vendor "chdb"
+                                            :name ":memory:"})]
           (jdbc/execute! admin (str "drop database if exists `" database "`")))
         (swap! fixtures-torn-down inc)))))
 
