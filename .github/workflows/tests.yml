@@ -237,6 +237,10 @@ jobs:
       - uses: DeLaGuardo/setup-clojure@13.5
         with:
           cli: latest
+      - name: Qualify Durable policy laws with JVM test.check
+        run: >-
+          clojure -M:writ-policy-jvm-test
+          "$RUNNER_TEMP/writ-policy-test-check.edn"
       - name: Install the pinned Jolt aspect compiler
         id: pinned-jolt
         uses: ./.github/actions/install-jolt-aspects
@@ -311,6 +315,17 @@ jobs:
         run: bash scripts/qualify-ffi-runtimes.sh jolt
       - name: Install pinned Hegel native library
         run: jolt -A:test -m hegel.install
+      - name: Install Hegel for Writ policy qualification
+        run: jolt -A:writ-policy-test -m hegel.install
+      - name: Qualify Durable policy laws with Hegel
+        run: >-
+          jolt -Srepro -M:writ-policy-test
+          "$RUNNER_TEMP/writ-policy-hegel.edn"
+      - name: Compare Durable policy generated backends
+        run: >-
+          clojure -M:writ-policy-jvm-test compare
+          "$RUNNER_TEMP/writ-policy-test-check.edn"
+          "$RUNNER_TEMP/writ-policy-hegel.edn"
       - name: Test prepared WAL capability selector and failure contract
         # Old pinned runtimes may select the portable fallback. Native candidate
         # qualification must additionally require JOLT_CHDB_REQUIRE_WAL_CHUNKS.

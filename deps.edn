@@ -90,6 +90,24 @@
            :durable-policy-test
            {:extra-paths ["test"]
             :main-opts ["-m" "jdbc.chdb-durable-policy-test"]}
+           :writ-policy-jvm-test
+           {:extra-deps
+            {org.clojure/clojure {:mvn/version "1.12.7"}
+             io.github.casselc/writ
+             {:git/url "https://github.com/casselc/writ.git"
+              :git/sha "d693cbc60961b4a4d43ef51f24c08fef60d5062e"}}
+            :extra-paths ["test"]
+            :main-opts ["-m" "jdbc.chdb-durable-policy-writ-jvm-test"]}
+           :writ-policy-test
+           {:extra-deps
+            {io.github.casselc/writ
+             {:git/url "https://github.com/casselc/writ.git"
+              :git/sha "d693cbc60961b4a4d43ef51f24c08fef60d5062e"}
+             io.github.chucklehead-dev/jolt-hegel
+             {:git/url "https://github.com/chucklehead-dev/jolt-hegel.git"
+              :git/sha "21cc868c4826954ef9f02d8d102cc7eed07051e8"}}
+            :extra-paths ["test"]
+            :main-opts ["-m" "jdbc.chdb-durable-policy-writ-test"]}
            :durable-control-test
            {:extra-deps
            {io.github.chucklehead-dev/jolt-hegel
@@ -316,6 +334,8 @@
          native-typed-process-test "bash scripts/check-native-typed-process-exit.sh"
          durable-native-test "jolt -M:durable-native-test"
          durable-policy-test "jolt -M:durable-policy-test"
+         writ-policy-jvm-test "clojure -M:writ-policy-jvm-test"
+         writ-policy-test "jolt -M:writ-policy-test"
          durable-control-test "jolt -M:durable-control-test"
          durable-aspect-manifest-test "jolt -M:durable-aspect-manifest-test"
          durable-itf-test "jolt -M:durable-itf-test"
