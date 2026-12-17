@@ -21,6 +21,13 @@ jobs:
       JOLT_CHDB_REQUIRE_WAL_CHUNKS: 'true'
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/cache-maven
+        with:
+          lane: ${{ github.job }}
+      - uses: ./.github/actions/cache-git-deps
+        with:
+          lane: ${{ github.job }}
+          jolt-gitlibs-dir: ${{ env.JOLT_GITLIBS_DIR }}
       - name: Install immutable native-capable canonical aspect compiler
         uses: ./.github/actions/install-jolt-aspects
         with:
@@ -43,6 +50,13 @@ jobs:
       JOLT_GITLIBS_DIR: ${{ github.workspace }}/../jolt-gitlibs-utf8-976dd9d1
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/cache-maven
+        with:
+          lane: ${{ github.job }}
+      - uses: ./.github/actions/cache-git-deps
+        with:
+          lane: ${{ github.job }}
+          jolt-gitlibs-dir: ${{ env.JOLT_GITLIBS_DIR }}
       - name: Install immutable composed UTF-8-capable compiler
         uses: ./.github/actions/install-jolt-aspects
         with:
@@ -67,6 +81,13 @@ jobs:
       JOLT_GITLIBS_DIR: ${{ github.workspace }}/../jolt-gitlibs-byte-batch-1873df46
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/cache-maven
+        with:
+          lane: ${{ github.job }}
+      - uses: ./.github/actions/cache-git-deps
+        with:
+          lane: ${{ github.job }}
+          jolt-gitlibs-dir: ${{ env.JOLT_GITLIBS_DIR }}
       - name: Install immutable measured callback-boundary compiler
         uses: ./.github/actions/install-jolt-aspects
         with:
@@ -98,6 +119,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/cache-maven
+        with:
+          lane: ${{ github.job }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -149,6 +173,13 @@ jobs:
         # silently weaken that evidence.
         with:
           fetch-depth: 2
+      - uses: ./.github/actions/cache-maven
+        with:
+          lane: ${{ github.job }}
+      - uses: ./.github/actions/cache-git-deps
+        with:
+          lane: ${{ github.job }}
+          jolt-gitlibs-dir: ${{ env.JOLT_GITLIBS_DIR }}
       - name: Verify SHA-pinned Durable version oracle
         run: scripts/verify-durable-version-oracle.sh
       - name: Verify Durable Python Decimal time fixture
