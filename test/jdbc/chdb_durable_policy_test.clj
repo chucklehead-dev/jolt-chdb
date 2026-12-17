@@ -1,5 +1,6 @@
 (ns jdbc.chdb-durable-policy-test
-  (:require [jdbc.chdb.durable.policy :as policy]))
+  (:require [jdbc.chdb.durable.policy :as policy]
+            [jdbc.chdb.durable.policy-core :as policy-core]))
 
 (def failures (atom 0))
 
@@ -24,6 +25,13 @@
 (defn- accepted? [authorize analysis]
   (try (authorize analysis) true (catch Throwable _ false)))
 
+(defn- rejection-reason [authorize analysis]
+  (try
+    (authorize analysis)
+    nil
+    (catch Throwable error
+      (:reason (ex-data error)))))
+
 (defn- run-exhaustive-boundary! []
   (let [analyses
         (vec
@@ -46,7 +54,9 @@
                     (not (:changes-database-lifecycle %))
                     (not (:has-secrets %))) analyses)
         actual-query (mapv #(accepted? policy/authorize-query! %) analyses)
-        actual-execute (mapv #(accepted? policy/authorize-execute! %) analyses)]
+        actual-execute (mapv #(accepted? policy/authorize-execute! %) analyses)
+        query-reasons (mapv #(policy-core/admission-reason :query %) analyses)
+        execute-reasons (mapv #(policy-core/admission-reason :execute %) analyses)]
     (check "query gate matches all 120 finite class/count/flag states"
            expected-query actual-query)
     (check "query gate admits exactly the eight irrelevant-flag read states"
@@ -54,7 +64,13 @@
     (check "execute gate matches all 120 finite class/count/flag states"
            expected-execute actual-execute)
     (check "execute gate admits exactly one state" 1
-           (count (filter true? actual-execute)))))
+           (count (filter true? actual-execute)))
+    (check "pure query decisions equal the throwing wrapper over all states"
+           query-reasons
+           (mapv #(rejection-reason policy/authorize-query! %) analyses))
+    (check "pure execute decisions equal the throwing wrapper over all states"
+           execute-reasons
+           (mapv #(rejection-reason policy/authorize-execute! %) analyses))))
 
 (defn run-checks! []
   (reset! failures 0)
@@ -65,6 +81,13 @@
   (check "a secret-bearing read remains admissible and must be redacted elsewhere"
          true (:has-secrets
                (policy/authorize-query! (assoc base-analysis :has-secrets true))))
+  (check "the pure decision core rejects an unknown operation"
+         :invalid-analysis
+         (policy-core/admission-reason :future base-analysis))
+  (check "unknown operation rejection precedes analysis details"
+         :invalid-analysis
+         (policy-core/admission-reason
+          :future (assoc base-analysis :statement-count 2)))
   (doseq [[label analysis reason]
           [["empty query" (assoc base-analysis :statement-count 0) :statement-count]
            ["multi-statement query" (assoc base-analysis :statement-count 2) :statement-count]
